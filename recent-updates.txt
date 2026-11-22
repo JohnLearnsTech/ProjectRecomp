@@ -1,0 +1,53 @@
+PROJECT RECOMP: RECENT UPDATES (13 to 21 Nov 2026)
+
+ROUTINES (21 Nov)
+- New Routines tab. Habits moved there from Today, with sections for medicines, supplements, skincare, haircare, dental care and other routines.
+- Each routine has steps, reminder times and a frequency: every day, some weekdays, every few days, or as needed.
+- Medicines also get a dose, times-a-day presets and an optional last day for a course.
+- Each time slot is a tick. A routine with steps opens into a checklist. Reminders come with a Done button.
+- Today shows a Routines card: what's done, overdue and next, plus any running timer.
+
+FOOD LOG
+- "and" splits only when an amount follows it (20 Nov). "160 g liver and gizzard" stays one food; "2 eggs and 1 roti" becomes two.
+- "Keep as one" button after a line is logged as several items (18 Nov).
+- Long food names scroll so you can read them (14 Nov).
+
+TRAIN (16 Nov)
+- Exercise photos: a thumbnail on each exercise, plus start and end photos of the movement.
+- Muscle diagram: front and back views showing the main and supporting muscles worked.
+
+COACHING AND REMINDERS (16 Nov)
+- After a walk on an untrained lift day: an offer to do the 10-minute session, and a reminder 20 minutes later.
+- A 4 PM protein check that names two foods you often eat.
+- A morning weigh-in reminder and a bedtime wind-down reminder, both set from your wake time.
+- Sleep read from Health Connect.
+- An offer to shrink a habit missed five days in a row, and to raise it again once you're hitting it.
+- A weekly calorie budget card after a day well over target.
+
+PROGRESS
+- Weight chart: tap any point to see its date and weight (15 Nov).
+- Weight history: 107 weigh-ins imported from your Google Sheet. The list shows years and collapses to the latest 8; the chart shows the last six months of history.
+
+WIDGETS
+- Redesign (13-14 Nov): six native Dot Matrix widgets (Steps, Food, Lift, Level, Timer, Habits) that you can resize, with text that scales.
+- Timers (14 Nov): a live walk timer and step count, and a ticking clock for every habit timer, with a notification while it runs.
+- Habits widget (16 Nov): shows the week's open non-negotiable from your weekly review.
+
+WALKING AND STEPS (13-14 Nov)
+- Live walk tracking from the phone's step counter, with a notification you can pause or stop from.
+- Steps shown for each walk session.
+- Step calibration.
+
+LOOK AND FEEL (14 Nov)
+- Themes: Standard, Dot Matrix, AMOLED, Paper, Forest, Ocean, Sunset, each with a choice of colour.
+- Dot Matrix has its own fonts, buttons and cards.
+
+SIGN-IN AND UPDATES
+- Sign-in by 6-digit code (16 Nov), with clearer error messages.
+- Updates arrive without reinstalling, with a one-tap Restart (14-15 Nov). A bug where every update crashed and rolled back is fixed.
+
+BEHIND THE SCENES
+- APKs now build on GitHub for free, since Expo's free build quota ran out.
+- A Supabase keep-alive runs every 3 days so the project isn't paused.
+- Claude chat's food logging got the same "and" fix.
+- Claude hand-offs can go to one saved chat.
