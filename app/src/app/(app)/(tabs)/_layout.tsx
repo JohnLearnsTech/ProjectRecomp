@@ -15,7 +15,7 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1 }}>
     <SceneHost />
-    <Tabs tabBar={(p) => <BottomBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.paper } }}>
+    <Tabs tabBar={(p) => <BottomBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.paper }, animation: c.look === 'landscape' ? 'fade' : 'none', transitionSpec: { animation: 'timing', config: { duration: 420 } } }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="food" />
       <Tabs.Screen name="routines" />

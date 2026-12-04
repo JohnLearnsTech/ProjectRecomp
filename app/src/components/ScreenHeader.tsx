@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { d, diffDays, shortDate } from '../domain/dates';
 import { useRecomp } from '../lib/recomp';
@@ -10,6 +11,9 @@ import { WeekStrip } from './WeekStrip';
 export function ScreenHeader({ title, strip = true, dayLine = true, onMe = false, cat = 'move' }: { title: string; strip?: boolean; dayLine?: boolean; onMe?: boolean; cat?: Category }) {
   const { engine, day, maxDay, error, setDay } = useRecomp();
   const { c, s } = useTheme(cat);
+  // Landscape keeps the week out of sight until the day line is tapped, or while another day is open.
+  const land = c.look === 'landscape';
+  const [week, setWeek] = useState(false);
   const { G, T } = engine;
   const left = diffDays(d(maxDay), d(T.DEPART));
   const p = engine.plan(day);
@@ -36,9 +40,11 @@ export function ScreenHeader({ title, strip = true, dayLine = true, onMe = false
           </Pressable>
         </View>
       </View>
-      {dayLine && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><Text style={[s.label, { flexShrink: 1 }]}>
+      {dayLine && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><Text style={[s.label, { flexShrink: 1 }]}
+        onPress={land && strip ? () => setWeek((w) => !w) : undefined} accessibilityHint={land && strip ? 'Shows or hides the week' : undefined}>
         <Text style={{ fontFamily: font.semibold, color: c.ink }}>{weekday}, {shortDate(dt)}</Text>
         {'   '}{[state, p.inRange ? `Week ${p.week}` : null, p.inRange ? phaseName : null].filter(Boolean).join(' · ')}
+        {land && strip ? (week || day !== maxDay ? '  ▴' : '  ▾') : ''}
       </Text>
         {day !== maxDay && (
           <Pressable onPress={() => setDay(maxDay)} accessibilityLabel="Back to today" style={{ minHeight: 28, paddingHorizontal: 12, borderRadius: 999, backgroundColor: c.ink, justifyContent: 'center' }}>
@@ -46,7 +52,7 @@ export function ScreenHeader({ title, strip = true, dayLine = true, onMe = false
           </Pressable>
         )}
       </View>}
-      {strip && <WeekStrip />}
+      {strip && (!land || week || day !== maxDay) && <WeekStrip />}
     </View>
   );
 }

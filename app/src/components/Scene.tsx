@@ -1,138 +1,221 @@
-// The Landscape look's living background: a sky for the time of day over a meadow or mountains.
-// Progress lives in the scene: the moon fills as the goal nears, one flower per habit opens when
-// it is met, fireflies at night are the habits done. Stars keep clear of the top left, where
-// screens put their words, so text never sits on a starfield.
+// The Landscape look's living background, painted rather than drawn: a sky, distant ridges, a
+// drifting band of mist, rolling hills and a meadow (layers painted by scripts/make-scenes.py),
+// with the real sky over Bangalore on top: the bright stars and constellations where they truly
+// are right now, and the moon in its true place and phase.
 //
-// Performance: the scene is drawn once and only redrawn when its inputs change. The twinkle is
-// three star layers whose opacity runs on the native driver, so it costs the JavaScript thread
-// nothing and never competes with scrolling.
-import { memo, useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Mask, Path, Rect, Stop } from 'react-native-svg';
+// It moves slowly. Stars brighten and fade over seconds, the mist drifts over minutes, the layers
+// shift a little as the phone tilts (deeper layers less), and a change of light crossfades over
+// several seconds. All of it runs on the native animation driver, so scrolling never waits on it.
+import { DeviceMotion } from 'expo-sensors';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Svg, { Circle, Defs, G, Mask, Path, Polyline } from 'react-native-svg';
+import { altAz, moon as moonAt, PLACE } from '../domain/astro';
+import skyJson from '../domain/data/sky.json';
+import scenes from '../../assets/scenes/scenes.json';
 import { seeded, type Phase } from '../lib/scene';
 
-const SKIES: Record<Phase, [string, number][]> = {
-  night: [['#03060F', 0], ['#0A1330', 0.55], ['#1B2752', 0.82], ['#2A3360', 1]],
-  dusk: [['#14163A', 0], ['#2E2F63', 0.42], ['#7A5378', 0.68], ['#D48A72', 0.86]],
-  dawn: [['#8FA9CE', 0], ['#C7D4E4', 0.45], ['#F1DCC6', 0.7], ['#F6D2AE', 0.84]],
-  day: [['#A9C3E0', 0], ['#D6E3EF', 0.55], ['#EEF1EA', 0.84]],
-  // Training: the hour before sunrise over the mountains, dark, with the first warm light low down.
-  sunrise: [['#070B22', 0], ['#141B40', 0.45], ['#3A2B55', 0.7], ['#8C4E52', 0.86]],
+type Light = 'dawn' | 'day' | 'dusk' | 'night' | 'train';
+const lightOf = (p: Phase): Light => (p === 'sunrise' ? 'train' : p);
+const ART: Record<Light, Record<'sky' | 'far' | 'mist' | 'mid' | 'near', number>> = {
+  dawn: { sky: require('../../assets/scenes/dawn-sky.webp'), far: require('../../assets/scenes/dawn-far.webp'), mist: require('../../assets/scenes/dawn-mist.webp'), mid: require('../../assets/scenes/dawn-mid.webp'), near: require('../../assets/scenes/dawn-near.webp') },
+  day: { sky: require('../../assets/scenes/day-sky.webp'), far: require('../../assets/scenes/day-far.webp'), mist: require('../../assets/scenes/day-mist.webp'), mid: require('../../assets/scenes/day-mid.webp'), near: require('../../assets/scenes/day-near.webp') },
+  dusk: { sky: require('../../assets/scenes/dusk-sky.webp'), far: require('../../assets/scenes/dusk-far.webp'), mist: require('../../assets/scenes/dusk-mist.webp'), mid: require('../../assets/scenes/dusk-mid.webp'), near: require('../../assets/scenes/dusk-near.webp') },
+  night: { sky: require('../../assets/scenes/night-sky.webp'), far: require('../../assets/scenes/night-far.webp'), mist: require('../../assets/scenes/night-mist.webp'), mid: require('../../assets/scenes/night-mid.webp'), near: require('../../assets/scenes/night-near.webp') },
+  train: { sky: require('../../assets/scenes/train-sky.webp'), far: require('../../assets/scenes/train-far.webp'), mist: require('../../assets/scenes/train-mist.webp'), mid: require('../../assets/scenes/train-mid.webp'), near: require('../../assets/scenes/train-near.webp') },
 };
-const HILLS: Record<Phase, [string, string, string]> = {
-  night: ['#141B33', '#0D1326', '#05080F'],
-  dusk: ['#3E3157', '#251E3D', '#16122A'],
-  dawn: ['#A9BFA2', '#86A57F', '#5C8756'],
-  day: ['#B7CBA9', '#93B184', '#6E9A62'],
-  sunrise: ['#2A2346', '#1A1630', '#0C0A18'],
-};
+const SKY = skyJson as unknown as { stars: [number, number, number, number][]; lines: [string, [number, number][]][] };
+const AW = scenes.w, AH = scenes.h;
 
-/** One twinkling layer: its opacity loops between dim and bright on the native thread. */
-function Twinkle({ ms, delay, children }: { ms: number; delay: number; children: React.ReactNode }) {
-  const v = useRef(new Animated.Value(0.35)).current;
+// ── Motion helpers ──
+let reduce = false;
+AccessibilityInfo.isReduceMotionEnabled().then((v) => { reduce = v; }).catch(() => {});
+
+function Breathe({ ms, delay, lo = 0.3, children }: { ms: number; delay: number; lo?: number; children: React.ReactNode }) {
+  const v = useRef(new Animated.Value(lo)).current;
   useEffect(() => {
+    if (reduce) { v.setValue(0.8); return; }
     const loop = Animated.loop(Animated.sequence([
       Animated.delay(delay),
       Animated.timing(v, { toValue: 1, duration: ms / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(v, { toValue: 0.35, duration: ms / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(v, { toValue: lo, duration: ms / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
     ]));
     loop.start();
     return () => loop.stop();
-  }, [v, ms, delay]);
+  }, [v, ms, delay, lo]);
   return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: v }]}>{children}</Animated.View>;
 }
 
-export type SceneProps = { phase: Phase; moon?: number; habits?: { met: boolean }[] };
+/** The phone's tilt, smoothed, as two values from -1 to 1. Off when reduce-motion is on. */
+function useTilt() {
+  const x = useRef(new Animated.Value(0)).current, y = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduce) return;
+    let sub: { remove: () => void } | null = null, sx = 0, sy = 0;
+    DeviceMotion.isAvailableAsync().then((ok) => {
+      if (!ok) return;
+      DeviceMotion.setUpdateInterval(60);
+      sub = DeviceMotion.addListener((m) => {
+        const r = m.rotation; if (!r) return;
+        // gamma: left-right tilt; beta: forward-back, measured from a natural ~50 degree hold.
+        const tx = Math.max(-1, Math.min(1, (r.gamma ?? 0) / 0.5)), ty = Math.max(-1, Math.min(1, ((r.beta ?? 0.9) - 0.9) / 0.5));
+        sx += (tx - sx) * 0.15; sy += (ty - sy) * 0.15;
+        x.setValue(sx); y.setValue(sy);
+      });
+    }).catch(() => {});
+    return () => sub?.remove();
+  }, [x, y]);
+  return { x, y };
+}
 
-function SceneImpl({ phase, moon = 0, habits = [] }: SceneProps) {
-  const { width: W, height: H } = useWindowDimensions();
-  const dark = phase === 'night' || phase === 'dusk' || phase === 'sunrise';
+// ── The real sky ──
+/** Where the sky is looked at: the stretch of horizon with the most bright stars above it. */
+function project(now: Date, W: number, horizonY: number) {
+  const vis = SKY.stars.map(([ra, dec, mag, bv]) => ({ ...altAz(ra, dec, now), mag, bv }));
+  let best = 180, score = -1;
+  for (let c = 0; c < 360; c += 30) {
+    let s = 0; vis.forEach((v) => { const d = Math.abs(((v.az - c + 540) % 360) - 180); if (v.alt > 12 && v.alt < 75 && d < 55) s += Math.pow(2.5, 3 - v.mag); });
+    if (s > score) { score = s; best = c; }
+  }
+  const FOV = 110, TOP = 80;
+  const X = (az: number) => W / 2 + (((az - best + 540) % 360) - 180) / (FOV / 2) * (W / 2);
+  const Y = (alt: number) => horizonY - (alt / TOP) * (horizonY - 30);
+  const pos = (az: number, alt: number) => ({ x: X(az), y: Y(alt), ok: alt > 0.5 && Math.abs(((az - best + 540) % 360) - 180) < FOV / 2 + 4 });
+  const stars = vis.map((v) => ({ ...pos(v.az, v.alt), r: Math.max(0.6, 3.0 - 0.5 * v.mag), mag: v.mag, bv: v.bv })).filter((s) => s.ok);
+  const lines = SKY.lines.map(([, pts]) => pts.map(([ra, dec]) => { const a = altAz(ra, dec, now); return pos(a.az, a.alt); }))
+    .filter((pl) => pl.every((p) => p.ok)).map((pl) => pl.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
+  const m = moonAt(now), ma = altAz(m.ra, m.dec, now), mp = pos(ma.az, ma.alt);
+  return { stars, lines, moon: { ...mp, lit: m.lit, waxing: m.waxing }, facing: best };
+}
+const tint = (bv: number) => (bv < 0 ? '#DCE6FF' : bv < 0.5 ? '#F4F6FF' : bv < 1 ? '#FFF6E6' : '#FFE3C4');
 
-  const g = useMemo(() => {
-    const r = seeded(7);
-    const stars: { x: number; y: number; r: number; k: number }[] = [];
-    while (stars.length < 90) {
-      const x = r() * W, y = r() * H * 0.68, rr = [0.6, 0.7, 0.8, 1, 1.2, 1.5][Math.floor(r() * 6)];
-      if (y < 300 && x < W * 0.78) continue;
-      stars.push({ x, y, r: rr, k: Math.floor(r() * 4) });
-    }
-    const base = H * 0.84, far = H * 0.76, mid = H * 0.8;
-    const ridge = (x: number) => base - 18 * Math.sin((x / W) * Math.PI * 1.2 + 0.3);
-    let grass = `M0 ${H} L0 ${ridge(0).toFixed(0)}`;
-    const gr = seeded(3);
-    for (let x = 0; x < W;) {
-      const y = ridge(x), h = 6 + gr() * 10, w = 2 + gr() * 2;
-      grass += ` L${x.toFixed(0)} ${y.toFixed(0)} L${(x + w / 2 + gr() * 4 - 2).toFixed(0)} ${(y - h).toFixed(0)} L${(x + w).toFixed(0)} ${y.toFixed(0)}`;
-      x += w + gr() * 2;
-    }
-    grass += ` L${W} ${H} Z`;
-    const farHill = `M0 ${far} C${W * 0.18} ${far - 18} ${W * 0.36} ${far - 20} ${W * 0.54} ${far - 4} C${W * 0.72} ${far + 12} ${W * 0.86} ${far + 14} ${W} ${far + 2} L${W} ${H} L0 ${H} Z`;
-    const midHill = `M0 ${mid} C${W * 0.15} ${mid - 10} ${W * 0.33} ${mid - 8} ${W * 0.5} ${mid + 6} C${W * 0.68} ${mid + 20} ${W * 0.86} ${mid + 22} ${W} ${mid + 14} L${W} ${H} L0 ${H} Z`;
-    const peaks = `M0 ${far} L${W * 0.18} ${far - 44} L${W * 0.31} ${far - 16} L${W * 0.5} ${far - 80} L${W * 0.67} ${far - 20} L${W * 0.8} ${far - 52} L${W} ${far - 8} L${W} ${H} L0 ${H} Z`;
-    return { stars, grass, farHill, midHill, peaks, ridge, mid };
-  }, [W, H]);
+export type SceneProps = { phase: Phase; habits?: { met: boolean }[]; fullMoon?: boolean; quiet?: { w: number; h: number } };
 
-  const sky = SKIES[phase], hills = HILLS[phase];
-  const mx = W - 84, my = 130, mr = 27;
-  const mountains = phase === 'dusk' || phase === 'sunrise';
-  const flowers = habits.slice(0, 6);
-  const fireflies = dark ? habits.filter((h) => h.met).length : 0;
-  const starLayer = (k: number) => (
-    <Svg width={W} height={H}>{g.stars.filter((s) => s.k === k).map((s, i) => <Circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#FFFFFF" />)}</Svg>
+function Layers({ light, W, H, tilt, now, habits, fullMoon }: { light: Light; W: number; H: number; tilt: ReturnType<typeof useTilt>; now: Date; habits: { met: boolean }[]; fullMoon: boolean }) {
+  const scale = W / AW, artH = AH * scale, horizonY = H - (1 - scenes.horizon) * artH;
+  const at = (top: number) => H - (1 - top) * artH;
+  const L = scenes.layers[light] as Record<string, number>;
+  const dark = light === 'night' || light === 'train' || light === 'dusk';
+  const sky = useMemo(() => (dark ? project(now, W, horizonY) : null), [dark, now, W, horizonY]);
+  const drift = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduce) return;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(drift, { toValue: 1, duration: 90000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(drift, { toValue: 0, duration: 90000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [drift]);
+  const shift = (k: number) => ({ transform: [{ translateX: Animated.multiply(tilt.x, -k) }, { translateY: Animated.multiply(tilt.y, -k * 0.6) }] });
+  const img = (src: number, top: number, k: number, extra?: object) => (
+    <Animated.View style={[{ position: 'absolute', left: -12, top: at(top), width: W + 24, height: (1 - top) * artH }, shift(k), extra]}>
+      <Image source={src} style={{ width: '100%', height: '100%' }} resizeMode="stretch" fadeDuration={0} />
+    </Animated.View>
   );
-
+  // Stars thin out over the top-left, where screens put their words.
+  const quiet = (x: number, y: number) => (x < W * 0.8 && y < 290 ? 0.22 : 1);
+  const groups = sky ? [0, 1, 2].map((g) => sky.stars.filter((_, i) => i % 3 === g)) : [];
+  const dust = useMemo(() => {
+    if (!dark) return [];
+    const r = seeded(7), out: { x: number; y: number; r: number; o: number }[] = [];
+    for (let i = 0; i < 420; i++) {
+      const x = r() * W, y = r() * horizonY * 0.98;
+      // Denser near the band of the Milky Way painted into the sky.
+      const t = x / W, band = y / H - (0.08 + 0.42 * t + 0.16 * t * t);
+      if (Math.abs(band) > 0.12 && r() < 0.55) continue;
+      out.push({ x, y, r: 0.35 + r() * 0.45, o: (0.25 + r() * 0.4) * quiet(x, y) * Math.min(1, (horizonY - y) / 120) });
+    }
+    return out;
+  }, [dark, W, H, horizonY]);
+  const mr = 20, m = sky?.moon;
+  const lit = fullMoon ? 1 : m?.lit ?? 0;
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width={W} height={H}>
-        <Defs>
-          <LinearGradient id="sky" x1="0" y1="0" x2="0" y2="1">{sky.map(([c, o]) => <Stop key={o} offset={o} stopColor={c} />)}</LinearGradient>
-          <Mask id="moon"><Circle cx={mx} cy={my} r={mr} fill="#fff" /><Circle cx={mx - 2 * mr * Math.max(0.08, Math.min(1, moon))} cy={my - 4} r={mr} fill="#000" /></Mask>
-        </Defs>
-        <Rect width={W} height={H} fill="url(#sky)" />
-        {dark && <G>{g.stars.filter((s) => s.k === 3).map((s, i) => <Circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#FFFFFF" opacity={0.75} />)}</G>}
-        {phase === 'night' && (
-          <G>
-            <Circle cx={mx} cy={my} r={mr} fill="#2A3150" opacity={0.6} />
-            <Circle cx={mx} cy={my} r={mr} fill="#F1EBD2" mask="url(#moon)" />
-          </G>
-        )}
-        {phase === 'dawn' && <Circle cx={W * 0.2} cy={H * 0.66} r={28} fill="#FFF3DC" />}
-        {phase === 'dusk' && <Circle cx={W * 0.84} cy={H * 0.76} r={22} fill="#F6C9A0" />}
-        {phase === 'day' && (
-          <G fill="#FFFFFF" opacity={0.75}>
-            <Ellipse cx={W * 0.86} cy={210} rx={46} ry={12} /><Ellipse cx={W * 0.79} cy={202} rx={26} ry={12} /><Ellipse cx={W * 0.3} cy={H * 0.5} rx={38} ry={9} />
-          </G>
-        )}
-        <Path d={mountains ? g.peaks : g.farHill} fill={hills[0]} />
-        <Path d={g.midHill} fill={hills[1]} />
-        <Path d={g.grass} fill={hills[2]} />
-        {(phase === 'dawn' || phase === 'day') && flowers.map((f, i) => {
-          const x = W * (0.12 + i * (0.76 / Math.max(1, flowers.length - 1 || 1))), y = g.ridge(x) - 2, top = y - 34;
-          return (
-            <G key={i}>
-              <Path d={`M${x} ${y} Q${x - 2} ${y - 18} ${x + 2} ${top}`} stroke="#3E6338" strokeWidth={2} fill="none" />
-              {f.met ? (
-                <G>
-                  {[0, 72, 144, 216, 288].map((a) => <Circle key={a} cx={x + 2 + 6 * Math.sin((a * Math.PI) / 180)} cy={top - 6 * Math.cos((a * Math.PI) / 180)} r={5} fill="#F7F4EC" />)}
-                  <Circle cx={x + 2} cy={top} r={4} fill="#E7B84A" />
+    <View style={StyleSheet.absoluteFill}>
+      <Animated.View style={[{ position: 'absolute', left: -12, top: -12, width: W + 24, height: H + 24 }, shift(3)]}>
+        <Image source={ART[light].sky} style={{ width: '100%', height: '100%' }} resizeMode="stretch" fadeDuration={0} />
+      </Animated.View>
+      {sky && (
+        <Animated.View style={[StyleSheet.absoluteFill, shift(5)]}>
+          <Svg width={W} height={H}>
+            <G stroke="#C9D3F2" strokeOpacity={0.055} strokeWidth={0.6} fill="none">{sky.lines.map((pts, i) => <Polyline key={i} points={pts} />)}</G>
+            {m?.ok && (
+              <G>
+                <Defs><Mask id="mp"><Circle cx={m.x} cy={m.y} r={mr} fill="#fff" />{lit < 0.98 && <Circle cx={m.x + (m.waxing ? -1 : 1) * 2 * mr * lit} cy={m.y} r={mr} fill="#000" />}</Mask></Defs>
+                <Circle cx={m.x} cy={m.y} r={mr * 2.4} fill="#F1EBD2" opacity={0.05} />
+                <Circle cx={m.x} cy={m.y} r={mr} fill="#283055" opacity={0.55} />
+                <Circle cx={m.x} cy={m.y} r={mr} fill="#F3EDD6" mask="url(#mp)" />
+              </G>
+            )}
+          </Svg>
+          <Svg width={W} height={H} style={StyleSheet.absoluteFill}>{dust.map((s, i) => <Circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#DDE3F5" opacity={s.o} />)}</Svg>
+          {groups.map((grp, gi) => (
+            <Breathe key={gi} ms={[7000, 9000, 6000][gi]} delay={[0, 2400, 4200][gi]} lo={0.45}>
+              <Svg width={W} height={H}>{grp.map((s, i) => (
+                <G key={i} opacity={quiet(s.x, s.y) * Math.min(1, 1.25 - s.mag * 0.15)}>
+                  {s.mag < 1.6 && <Circle cx={s.x} cy={s.y} r={s.r * 3.2} fill={tint(s.bv)} opacity={0.12} />}
+                  <Circle cx={s.x} cy={s.y} r={s.r} fill={tint(s.bv)} />
                 </G>
-              ) : <Ellipse cx={x + 2} cy={top - 4} rx={3.5} ry={6} fill="#86A57F" />}
-            </G>
-          );
-        })}
-      </Svg>
-      {dark && <Twinkle ms={3200} delay={0}>{starLayer(0)}</Twinkle>}
-      {dark && <Twinkle ms={4600} delay={1100}>{starLayer(1)}</Twinkle>}
-      {dark && <Twinkle ms={2400} delay={600}>{starLayer(2)}</Twinkle>}
-      {fireflies > 0 && (
-        <Twinkle ms={3800} delay={400}>
-          <Svg width={W} height={H}>{Array.from({ length: Math.min(8, fireflies) }, (_, i) => <Circle key={i} cx={W * (0.14 + 0.11 * i)} cy={g.mid - 14 - (i % 3) * 9} r={1.6} fill="#F6E7A8" />)}</Svg>
-        </Twinkle>
+              ))}</Svg>
+            </Breathe>
+          ))}
+        </Animated.View>
+      )}
+      {img(ART[light].far, L.far, 6)}
+      {img(ART[light].mist, L.mist, 7, { transform: [{ translateX: Animated.add(Animated.multiply(drift, 30), Animated.multiply(tilt.x, -7)) }] })}
+      {img(ART[light].mid, L.mid, 9)}
+      {img(ART[light].near, L.near, 13)}
+      {(light === 'dawn' || light === 'day') && habits.length > 0 && (
+        <Animated.View style={[StyleSheet.absoluteFill, shift(13)]}>
+          <Svg width={W} height={H}>
+            {habits.slice(0, 6).map((f, i) => {
+              const x = W * (0.12 + i * (0.76 / Math.max(1, habits.slice(0, 6).length - 1 || 1))), y = at(L.near) + 30, top = y - 30;
+              return (
+                <G key={i}>
+                  <Path d={`M${x} ${y} Q${x - 2} ${y - 16} ${x + 2} ${top}`} stroke="#3E6338" strokeWidth={1.6} fill="none" />
+                  {f.met ? <G>{[0, 72, 144, 216, 288].map((a) => <Circle key={a} cx={x + 2 + 5 * Math.sin((a * Math.PI) / 180)} cy={top - 5 * Math.cos((a * Math.PI) / 180)} r={4.2} fill="#F7F4EC" />)}<Circle cx={x + 2} cy={top} r={3.3} fill="#E7B84A" /></G>
+                    : <Circle cx={x + 2} cy={top - 3} r={3} fill="#86A57F" />}
+                </G>
+              );
+            })}
+          </Svg>
+        </Animated.View>
+      )}
+      {dark && habits.some((h) => h.met) && (
+        <Breathe ms={8000} delay={1000} lo={0.1}>
+          <Svg width={W} height={H}>{habits.filter((h) => h.met).slice(0, 8).map((_, i) => <Circle key={i} cx={W * (0.12 + 0.1 * i)} cy={at(L.mid) + 12 + (i % 3) * 10} r={1.7} fill="#F6E7A8" />)}</Svg>
+        </Breathe>
       )}
     </View>
   );
 }
 
-/** Redrawn only when the sky, the moon or a habit's state changes. */
-export const Scene = memo(SceneImpl, (a, b) => a.phase === b.phase && Math.abs((a.moon ?? 0) - (b.moon ?? 0)) < 0.01
+function SceneImpl({ phase, habits = [], fullMoon = false }: SceneProps) {
+  const { width: W, height: H } = useWindowDimensions();
+  const tilt = useTilt();
+  const light = lightOf(phase);
+  // The real sky moves slowly; redraw it every ten minutes.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setNow(new Date()), 600000); return () => clearInterval(t); }, []);
+  // A change of light crossfades: the old scene stays underneath and fades out over six seconds.
+  const [prev, setPrev] = useState<Light | null>(null);
+  const cur = useRef(light), fade = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (cur.current === light) return;
+    setPrev(cur.current); cur.current = light; fade.setValue(0);
+    Animated.timing(fade, { toValue: 1, duration: reduce ? 0 : 6000, easing: Easing.inOut(Easing.quad), useNativeDriver: true }).start(() => setPrev(null));
+  }, [light, fade]);
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#03060F' }]}>
+      {prev && <Layers light={prev} W={W} H={H} tilt={tilt} now={now} habits={habits} fullMoon={fullMoon} />}
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
+        <Layers light={light} W={W} H={H} tilt={tilt} now={now} habits={habits} fullMoon={fullMoon} />
+      </Animated.View>
+    </View>
+  );
+}
+
+/** Redrawn only when the light, a habit's state or the goal changes. */
+export const Scene = memo(SceneImpl, (a, b) => a.phase === b.phase && a.fullMoon === b.fullMoon
   && (a.habits ?? []).map((h) => (h.met ? 1 : 0)).join() === (b.habits ?? []).map((h) => (h.met ? 1 : 0)).join());
+export { PLACE };

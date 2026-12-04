@@ -47,6 +47,7 @@ export default function Today() {
   }, [habit, stop]);
   const [log, setLog] = useState<db.DayLog | null>(null);
   const [quote, setQuote] = useState(currentQuote());
+  const [more, setMore] = useState(false);
 
   useEffect(() => { db.getDayLog(day).then(setLog).catch(() => setLog(null)); }, [day, rev]);
   // Quotes rotate every 3 minutes; tapping the card advances.
@@ -158,15 +159,23 @@ export default function Today() {
           </Pressable>
         </Pressable>}
 
-        <WeekBudget />
-        <WeekCard />
-        <HabitResize />
-        <RoutinesGlance />
-        <ConsistencyCard />
+        {land && !more ? (
+          <Pressable onPress={() => setMore(true)} accessibilityRole="button" style={{ alignSelf: 'center', paddingVertical: 14, paddingHorizontal: 22, borderRadius: 999, backgroundColor: c.sheet + 'B3' }}>
+            <Text style={[s.label, { color: c.ink2, fontFamily: font.medium }]}>The week, routines and coach notes ▾</Text>
+          </Pressable>
+        ) : (
+          <>
+            <WeekBudget />
+            <WeekCard />
+            <HabitResize />
+            <RoutinesGlance />
+            <ConsistencyCard />
+          </>
+        )}
 
-        <Text style={[s.label, { marginTop: 8 }]}>
+        {(!land || more) && <Text style={[s.label, { marginTop: 8 }]}>
           Project Recomp is a training, nutrition and habits tool. Its targets come from standard formulas and your own logs; they are not medical advice.
-        </Text>
+        </Text>}
       </ScrollView>
       <Celebrate />
     </SafeAreaView>

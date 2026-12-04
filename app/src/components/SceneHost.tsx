@@ -18,8 +18,8 @@ export function SceneHost({ phase: own }: { phase?: Phase }) {
   if (look !== 'landscape') return null;
   const { START_KG, TARGET_KG } = engine.T;
   const last = loaded ? D.series().filter((x) => x.w != null).pop()?.w ?? null : null;
-  const span = START_KG - TARGET_KG;
-  const moon = last != null && span ? Math.max(0, Math.min(1, (START_KG - last) / span)) : 0;
+  // On the day the goal is reached the moon is full, whatever the real one is doing.
+  const fullMoon = last != null && (START_KG > TARGET_KG ? last <= TARGET_KG : last >= TARGET_KG);
   const hs = loaded ? habits.map((h) => { const v = D.habitVal(maxDay, h.id); return { met: v != null && habitMet(h, v) }; }) : [];
-  return <Scene phase={own ?? clock} moon={moon} habits={hs} />;
+  return <Scene phase={own ?? clock} fullMoon={fullMoon} habits={hs} />;
 }

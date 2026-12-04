@@ -1,16 +1,12 @@
 // The Landscape look's scene: which sky the app shows. It follows the clock (dawn, day, dusk,
 // night); a screen can ask for its own (Train shows a sunrise) while it is in front.
 import { useSyncExternalStore } from 'react';
+import { skyPhase } from '../domain/astro';
 
 export type Phase = 'dawn' | 'day' | 'dusk' | 'night' | 'sunrise';
 
-export function phaseAt(d = new Date()): Phase {
-  const h = d.getHours() + d.getMinutes() / 60;
-  if (h >= 5 && h < 9) return 'dawn';
-  if (h >= 9 && h < 16.5) return 'day';
-  if (h >= 16.5 && h < 19) return 'dusk';
-  return 'night';
-}
+/** The light outside right now, from where the sun really is over Bangalore. */
+export function phaseAt(d = new Date()): Phase { return skyPhase(d); }
 /** Dark skies take light text; light skies take dark text. */
 export const isDarkPhase = (p: Phase) => p === 'night' || p === 'dusk' || p === 'sunrise';
 

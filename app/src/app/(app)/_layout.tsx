@@ -174,9 +174,9 @@ export default function AppStack() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="me" options={{ headerShown: false }} />
+        <Stack.Screen name="me" options={{ headerShown: false, animation: c.look === 'landscape' ? 'fade' : 'default' }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
-        <Stack.Screen name="session" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="session" options={{ headerShown: false, presentation: 'fullScreenModal', animation: c.look === 'landscape' ? 'fade' : 'slide_from_bottom' }} />
         <Stack.Screen name="quick" options={{ presentation: 'formSheet', sheetAllowedDetents: 'fitToContents', headerShown: false, contentStyle: { backgroundColor: c.sheet } }} />
       </Stack>
       <ToastHost />

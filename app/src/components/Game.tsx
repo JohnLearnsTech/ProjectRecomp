@@ -11,6 +11,7 @@ import { useDays } from '../lib/days';
 import { useGame } from '../lib/game';
 import { useRecomp } from '../lib/recomp';
 import { font, mix, useTheme } from '../lib/theme';
+import { Ceremony } from './Ceremony';
 import { Icon } from './Icon';
 
 const seen = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -141,6 +142,12 @@ function LevelUp({ i, onClose }: { i: number; onClose: () => void }) {
 
 /** A short celebration, once per event: a day won, a level up, a new badge. Tap to close. */
 export function Celebrate() {
+  const { c } = useTheme('move');
+  // Landscape marks a won day with a slow ceremony of its own instead of a toast.
+  return c.look === 'landscape' ? <Ceremony /> : <Toasts />;
+}
+
+function Toasts() {
   const g = useGame();
   const { maxDay } = useRecomp();
   const { c } = useTheme('move');
