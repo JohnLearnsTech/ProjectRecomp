@@ -69,8 +69,8 @@ type Ground = Partial<typeof base.light>;
 const GROUNDS: Record<LookPref, { light?: Ground; dark?: Ground }> = {
   // Landscape: no ground of its own; the scene shows through. Cards are frosted panes of the sky.
   landscape: {
-    light: { paper: '#00000000', surface: '#FFFFFFB3', surface2: '#FFFFFF8C', ink: '#14221A', ink2: '#26352B', muted: '#3A483E', line: '#14221A33', lineSoft: '#14221A1F', pauseBg: '#14221A', pauseInk: '#F2F0E8', warn: '#8A3F06', danger: '#9A2418', sheet: '#F4F2EC' },
-    dark: { paper: '#00000000', surface: '#0A1024B8', surface2: '#141B33A6', ink: '#F2F0E8', ink2: '#E2DFD4', muted: '#C4C1B6', line: '#F2F0E833', lineSoft: '#F2F0E81F', pauseBg: '#0B1124', pauseInk: '#F2F0E8', sheet: '#0E1322' },
+    light: { paper: '#00000000', surface: '#FFFFFFD1', surface2: '#FFFFFFB8', ink: '#14221A', ink2: '#26352B', muted: '#3A483E', line: '#14221A33', lineSoft: '#14221A1F', pauseBg: '#14221A', pauseInk: '#F2F0E8', warn: '#8A3F06', danger: '#9A2418', sheet: '#F4F2EC' },
+    dark: { paper: '#00000000', surface: '#0A1024D6', surface2: '#141B33C7', ink: '#F2F0E8', ink2: '#E2DFD4', muted: '#C4C1B6', line: '#F2F0E833', lineSoft: '#F2F0E81F', pauseBg: '#0B1124', pauseInk: '#F2F0E8', sheet: '#0E1322' },
   },
   standard: {},
   dotmatrix: {

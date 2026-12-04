@@ -1,6 +1,6 @@
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font, useTheme, type Category } from '../lib/theme';
 import { useDays } from '../lib/days';
@@ -52,7 +52,9 @@ export function BottomBar({ state, navigateToTab }: BottomTabBarProps) {
   };
   if (land) return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 10 }}>
-      <View style={{ height: 64, flexDirection: 'row', alignItems: 'center' }}>
+      {/* A solid frosted bar so the icons read over any sky. */}
+      <View style={{ height: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, borderRadius: 33, backgroundColor: c.sheet + 'EB',
+        borderWidth: StyleSheet.hairlineWidth, borderColor: c.ink + '33', elevation: 10, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 18, shadowOffset: { width: 0, height: 6 } }}>
         {routes.slice(0, 2).map(tab)}
         <Pressable accessibilityLabel="Quick log" onPress={() => router.push('/quick')}
           style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center', marginHorizontal: 6 }}>

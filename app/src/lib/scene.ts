@@ -12,7 +12,7 @@ export function phaseAt(d = new Date()): Phase {
   return 'night';
 }
 /** Dark skies take light text; light skies take dark text. */
-export const isDarkPhase = (p: Phase) => p === 'night' || p === 'dusk';
+export const isDarkPhase = (p: Phase) => p === 'night' || p === 'dusk' || p === 'sunrise';
 
 let clock: Phase = phaseAt();
 let override: Phase | null = null;

@@ -2,60 +2,60 @@
 // Progress lives in the scene: the moon fills as the goal nears, one flower per habit opens when
 // it is met, fireflies at night are the habits done. Stars keep clear of the top left, where
 // screens put their words, so text never sits on a starfield.
-import { useEffect, useMemo, useRef } from 'react';
+//
+// Performance: the scene is drawn once and only redrawn when its inputs change. The twinkle is
+// three star layers whose opacity runs on the native driver, so it costs the JavaScript thread
+// nothing and never competes with scrolling.
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Mask, Path, Rect, Stop } from 'react-native-svg';
 import { seeded, type Phase } from '../lib/scene';
-
-const AG = Animated.createAnimatedComponent(G);
 
 const SKIES: Record<Phase, [string, number][]> = {
   night: [['#03060F', 0], ['#0A1330', 0.55], ['#1B2752', 0.82], ['#2A3360', 1]],
   dusk: [['#14163A', 0], ['#2E2F63', 0.42], ['#7A5378', 0.68], ['#D48A72', 0.86]],
   dawn: [['#8FA9CE', 0], ['#C7D4E4', 0.45], ['#F1DCC6', 0.7], ['#F6D2AE', 0.84]],
   day: [['#A9C3E0', 0], ['#D6E3EF', 0.55], ['#EEF1EA', 0.84]],
-  sunrise: [['#FFF1DC', 0], ['#FFD7A3', 0.55], ['#FF9F6E', 0.84]],
+  // Training: the hour before sunrise over the mountains, dark, with the first warm light low down.
+  sunrise: [['#070B22', 0], ['#141B40', 0.45], ['#3A2B55', 0.7], ['#8C4E52', 0.86]],
 };
 const HILLS: Record<Phase, [string, string, string]> = {
   night: ['#141B33', '#0D1326', '#05080F'],
   dusk: ['#3E3157', '#251E3D', '#16122A'],
   dawn: ['#A9BFA2', '#86A57F', '#5C8756'],
   day: ['#B7CBA9', '#93B184', '#6E9A62'],
-  sunrise: ['#8E5F78', '#553A5E', '#2E2140'],
+  sunrise: ['#2A2346', '#1A1630', '#0C0A18'],
 };
 
-/** A twinkling layer: one group of stars fading between dim and bright on its own beat. */
-function useTwinkle(ms: number, delay: number) {
+/** One twinkling layer: its opacity loops between dim and bright on the native thread. */
+function Twinkle({ ms, delay, children }: { ms: number; delay: number; children: React.ReactNode }) {
   const v = useRef(new Animated.Value(0.35)).current;
   useEffect(() => {
     const loop = Animated.loop(Animated.sequence([
       Animated.delay(delay),
-      Animated.timing(v, { toValue: 1, duration: ms / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
-      Animated.timing(v, { toValue: 0.35, duration: ms / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: false }),
+      Animated.timing(v, { toValue: 1, duration: ms / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(v, { toValue: 0.35, duration: ms / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
     ]));
     loop.start();
     return () => loop.stop();
   }, [v, ms, delay]);
-  return v;
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: v }]}>{children}</Animated.View>;
 }
 
 export type SceneProps = { phase: Phase; moon?: number; habits?: { met: boolean }[] };
 
-export function Scene({ phase, moon = 0, habits = [] }: SceneProps) {
+function SceneImpl({ phase, moon = 0, habits = [] }: SceneProps) {
   const { width: W, height: H } = useWindowDimensions();
-  const t1 = useTwinkle(3200, 0), t2 = useTwinkle(4600, 1100), t3 = useTwinkle(2400, 600);
-  const dark = phase === 'night' || phase === 'dusk';
+  const dark = phase === 'night' || phase === 'dusk' || phase === 'sunrise';
 
   const g = useMemo(() => {
     const r = seeded(7);
-    // Stars: denser to the right and lower down; the top-left (title, lead line) stays clear.
     const stars: { x: number; y: number; r: number; k: number }[] = [];
     while (stars.length < 90) {
       const x = r() * W, y = r() * H * 0.68, rr = [0.6, 0.7, 0.8, 1, 1.2, 1.5][Math.floor(r() * 6)];
       if (y < 300 && x < W * 0.78) continue;
       stars.push({ x, y, r: rr, k: Math.floor(r() * 4) });
     }
-    // The meadow: a far hill, a near hill and grass along the nearest ridge.
     const base = H * 0.84, far = H * 0.76, mid = H * 0.8;
     const ridge = (x: number) => base - 18 * Math.sin((x / W) * Math.PI * 1.2 + 0.3);
     let grass = `M0 ${H} L0 ${ridge(0).toFixed(0)}`;
@@ -77,6 +77,9 @@ export function Scene({ phase, moon = 0, habits = [] }: SceneProps) {
   const mountains = phase === 'dusk' || phase === 'sunrise';
   const flowers = habits.slice(0, 6);
   const fireflies = dark ? habits.filter((h) => h.met).length : 0;
+  const starLayer = (k: number) => (
+    <Svg width={W} height={H}>{g.stars.filter((s) => s.k === k).map((s, i) => <Circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#FFFFFF" />)}</Svg>
+  );
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -86,11 +89,7 @@ export function Scene({ phase, moon = 0, habits = [] }: SceneProps) {
           <Mask id="moon"><Circle cx={mx} cy={my} r={mr} fill="#fff" /><Circle cx={mx - 2 * mr * Math.max(0.08, Math.min(1, moon))} cy={my - 4} r={mr} fill="#000" /></Mask>
         </Defs>
         <Rect width={W} height={H} fill="url(#sky)" />
-        {dark && [0, 1, 2, 3].map((k) => (
-          <AG key={k} opacity={k === 0 ? t1 : k === 1 ? t2 : k === 2 ? t3 : 0.75}>
-            {g.stars.filter((s) => s.k === k).map((s, i) => <Circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#FFFFFF" />)}
-          </AG>
-        ))}
+        {dark && <G>{g.stars.filter((s) => s.k === 3).map((s, i) => <Circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#FFFFFF" opacity={0.75} />)}</G>}
         {phase === 'night' && (
           <G>
             <Circle cx={mx} cy={my} r={mr} fill="#2A3150" opacity={0.6} />
@@ -98,7 +97,6 @@ export function Scene({ phase, moon = 0, habits = [] }: SceneProps) {
           </G>
         )}
         {phase === 'dawn' && <Circle cx={W * 0.2} cy={H * 0.66} r={28} fill="#FFF3DC" />}
-        {phase === 'sunrise' && <Circle cx={W * 0.55} cy={H * 0.84} r={40} fill="#FFF4E2" />}
         {phase === 'dusk' && <Circle cx={W * 0.84} cy={H * 0.76} r={22} fill="#F6C9A0" />}
         {phase === 'day' && (
           <G fill="#FFFFFF" opacity={0.75}>
@@ -122,12 +120,19 @@ export function Scene({ phase, moon = 0, habits = [] }: SceneProps) {
             </G>
           );
         })}
-        {fireflies > 0 && (
-          <AG opacity={t2}>
-            {Array.from({ length: Math.min(8, fireflies) }, (_, i) => <Circle key={i} cx={W * (0.14 + 0.11 * i)} cy={g.mid - 14 - (i % 3) * 9} r={1.6} fill="#F6E7A8" />)}
-          </AG>
-        )}
       </Svg>
+      {dark && <Twinkle ms={3200} delay={0}>{starLayer(0)}</Twinkle>}
+      {dark && <Twinkle ms={4600} delay={1100}>{starLayer(1)}</Twinkle>}
+      {dark && <Twinkle ms={2400} delay={600}>{starLayer(2)}</Twinkle>}
+      {fireflies > 0 && (
+        <Twinkle ms={3800} delay={400}>
+          <Svg width={W} height={H}>{Array.from({ length: Math.min(8, fireflies) }, (_, i) => <Circle key={i} cx={W * (0.14 + 0.11 * i)} cy={g.mid - 14 - (i % 3) * 9} r={1.6} fill="#F6E7A8" />)}</Svg>
+        </Twinkle>
+      )}
     </View>
   );
 }
+
+/** Redrawn only when the sky, the moon or a habit's state changes. */
+export const Scene = memo(SceneImpl, (a, b) => a.phase === b.phase && Math.abs((a.moon ?? 0) - (b.moon ?? 0)) < 0.01
+  && (a.habits ?? []).map((h) => (h.met ? 1 : 0)).join() === (b.habits ?? []).map((h) => (h.met ? 1 : 0)).join());
