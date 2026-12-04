@@ -16,6 +16,7 @@ import { Icon } from '../../../components/Icon';
 import { Guides } from '../../../components/Guides';
 import { Badges } from '../../../components/Game';
 import { PanelHead, Segmented, Stats as Stats2 } from '../../../components/ui';
+import { SkyHero } from '../../../components/SkyHero';
 
 // r19 PROG_LINKS: quick links that stay in reach while the page scrolls.
 const LINKS: [string, string][] = [['chart', 'Weight'], ['stats', 'Numbers'], ['today', 'Log today'], ['cal', 'Consistency'], ['prog', 'Strength'], ['review', 'Weekly review'], ['log', 'Daily log'], ['rules', 'Guides']];
@@ -39,16 +40,17 @@ export default function Progress() {
         onScroll={(e) => { const y = e.nativeEvent.contentOffset.y + 70; let k = LINKS[0][0]; LINKS.forEach(([id]) => { if ((ys.current[id] ?? 1e9) <= y) k = id; }); if (k !== cur) setCur(k); }}
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => { refresh(); reloadDays(); }} />}>
         <ScreenHeader title="Progress" strip={false} dayLine={false} cat="body" />
-        <View style={{ backgroundColor: c.paper, marginHorizontal: -20, paddingHorizontal: 20, paddingVertical: 6 }}>
+        <View style={{ backgroundColor: c.look === 'landscape' ? 'transparent' : c.paper, marginHorizontal: -20, paddingHorizontal: 20, paddingVertical: 6 }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {LINKS.map(([k, l]) => (
               <Pressable key={k} onPress={() => { const y = ys.current[k]; if (y != null) scroll.current?.scrollTo({ y: y - 56, animated: true }); setCur(k); }}
                 style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', borderWidth: 1, borderColor: cur === k ? c.ink : c.line, backgroundColor: cur === k ? c.ink : c.surface }}>
-                <Text style={{ fontFamily: font.medium, fontSize: 14, color: cur === k ? c.paper : c.ink2 }}>{l}</Text>
+                <Text style={{ fontFamily: font.medium, fontSize: 14, color: cur === k ? c.sheet : c.ink2 }}>{l}</Text>
               </Pressable>
             ))}
           </ScrollView>
         </View>
+        {c.look === 'landscape' && <SkyHero />}
         <View onLayout={mark('chart')}><WeightChart /></View>
         <View onLayout={mark('stats')}><Stats /></View>
         <View onLayout={mark('today')}><WeighIn /></View>
@@ -312,7 +314,7 @@ function ConsistencyFull() {
           return (
             <Pressable key={it.id} onPress={() => { setFilter(it.id); try { localStorage.setItem('goa:calf', it.id); } catch { /* ignore */ } }}
               style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? c.ink : c.surface2 }} accessibilityState={{ selected: on }}>
-              <Text style={{ fontFamily: font.medium, color: on ? c.paper : c.ink2 }}>{it.name}</Text>
+              <Text style={{ fontFamily: font.medium, color: on ? c.sheet : c.ink2 }}>{it.name}</Text>
             </Pressable>
           );
         })}

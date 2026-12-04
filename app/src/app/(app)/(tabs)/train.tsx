@@ -1,4 +1,7 @@
 import { router } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
+import { useCallback as useCb } from 'react';
+import { setSceneOverride } from '../../../lib/scene';
 import { useEffect, useState } from 'react';
 import { ExerciseGuide, ExerciseThumb, prefetchExercises } from '../../../components/ExerciseGuide';
 import { Linking, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
@@ -28,6 +31,8 @@ const PRE_FOOT = 'Standing and chair only — nothing on the floor. Keep a hand 
 const POST_FOOT = 'If your torso blocks the fold, shorten the range and hold longer. Never force it against your own body mass.';
 
 export default function Train() {
+  // Training gets a sunrise over the mountains while this tab is in front.
+  useFocusEffect(useCb(() => { setSceneOverride('sunrise'); return () => setSceneOverride(null); }, []));
   const T = useTraining();
   const { engine, day, maxDay, P, list, today, entries, bands, log, trainTick } = T;
   const { c, s } = useTheme('train');
@@ -192,7 +197,7 @@ export default function Train() {
       {swapFor && (
         <Modal transparent animationType="slide" onRequestClose={() => setSwapFor(null)}>
           <Pressable style={{ flex: 1, backgroundColor: '#0006' }} onPress={() => setSwapFor(null)} accessibilityLabel="Close" />
-          <View style={{ backgroundColor: c.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32, gap: 8 }}>
+          <View style={{ backgroundColor: c.sheet, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32, gap: 8 }}>
             <Text style={s.cardTitle}>Swap {swapFor.def}</Text>
             <Text style={s.label}>Same sets and reps. A swapped exercise keeps its own history.</Text>
             {[[null, `Keep: ${swapFor.def}`, ''] as const, ...swapFor.pool.filter((p) => p.split('|')[0] !== swapFor.def).map((p) => { const q = p.split('|'); return [q[0], q[0], q[2] ?? ''] as const; })].map(([v, label, muscles]) => {

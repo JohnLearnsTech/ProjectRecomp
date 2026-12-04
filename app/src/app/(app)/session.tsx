@@ -1,4 +1,5 @@
 import { useKeepAwake } from 'expo-keep-awake';
+import { SceneHost } from '../../components/SceneHost';
 import { ExerciseGuide } from '../../components/ExerciseGuide';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
@@ -124,6 +125,7 @@ export default function Session() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.paper }}>
+      <SceneHost phase={'sunrise'} />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8 }}>
         <Pressable onPress={() => router.back()} accessibilityLabel="Minimise, the session keeps running" hitSlop={6}
           style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
@@ -155,6 +157,7 @@ export default function Session() {
               <Text style={{ fontFamily: font.bold, fontSize: 30, lineHeight: 34, color: c.ink }}>{R.name}</Text>
               <Text style={[s.body2, { fontSize: 17 }]}>{R.sch}</Text>
             </View>
+            <ExerciseGuide name={R.name} framesOnly />
             <Pressable onPress={() => Linking.openURL(ytHref(R.name))} style={[s.outline, { alignSelf: 'flex-start', flexDirection: 'row', gap: 8 }]}>
               <Text style={{ color: c.danger }}>▶</Text><Text style={s.outlineText}>Watch how on YouTube</Text>
             </Pressable>
@@ -162,9 +165,9 @@ export default function Session() {
             <View style={{ backgroundColor: c.cat.train.soft, borderRadius: 14, padding: 14 }}><Text style={s.body}>{sug.msg}</Text></View>
             <View style={{ gap: 10 }}>
               <Pressable onPress={() => setCueOpen(!cueOpen)} accessibilityState={{ expanded: cueOpen }}>
-                <Text style={[s.body, { fontFamily: font.semibold, color: c.ink2 }]}>{cueOpen ? '▾' : '▸'} How to do it and what it works</Text>
+                <Text style={[s.body, { fontFamily: font.semibold, color: c.ink2 }]}>{cueOpen ? '▾' : '▸'} What it works and how</Text>
               </Pressable>
-              {cueOpen && <ExerciseGuide name={R.name} />}
+              {cueOpen && <ExerciseGuide name={R.name} noFrames />}
               {cueOpen && !!R.cue && <Text style={s.body2}>{R.cue}</Text>}
             </View>
 
@@ -315,7 +318,7 @@ function Pill({ label, on, onPress }: { label: string; on?: boolean; onPress: ()
   return (
     <Pressable onPress={onPress} accessibilityState={{ selected: !!on }}
       style={{ minHeight: 40, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? c.ink : c.surface2 }}>
-      <Text style={{ fontFamily: font.medium, color: on ? c.paper : c.ink2 }}>{label}</Text>
+      <Text style={{ fontFamily: font.medium, color: on ? c.sheet : c.ink2 }}>{label}</Text>
     </Pressable>
   );
 }

@@ -1,9 +1,12 @@
-<!-- Every widget uses this one card: a label row at the top, the content in the middle
+<!-- Every widget uses this one card: a sky drawn behind (bg), then a label row at the top, the content in the middle
      (centred, scaled to fit), and an optional row of one or two buttons at the bottom. All of it
      is drawn as images in the bundled fonts; padding is set from code to scale with size. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:id="@+id/bg" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+<LinearLayout android:id="@+id/root"
   android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical"
-  android:background="@drawable/w_bg" android:padding="16dp">
+  android:padding="16dp">
   <ImageView android:id="@+id/lbl" android:layout_width="match_parent" android:layout_height="wrap_content"
     android:adjustViewBounds="true" android:scaleType="fitStart" />
   <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
@@ -17,3 +20,4 @@
     <ImageView android:id="@+id/b1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" />
   </LinearLayout>
 </LinearLayout>
+</FrameLayout>

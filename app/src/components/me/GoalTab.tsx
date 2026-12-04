@@ -149,7 +149,7 @@ export function GoalTab({ toast }: { toast: (t: string) => void }) {
           <View style={{ flexDirection: 'row', gap: 4 }}>
             {(['task', 'lab'] as const).map((k) => (
               <Pressable key={k} onPress={() => setMKind(k)} style={{ minHeight: 48, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: mKind === k ? c.ink : c.line, backgroundColor: mKind === k ? c.ink : c.surface, justifyContent: 'center' }}>
-                <Text style={{ fontFamily: font.semibold, fontSize: 13, color: mKind === k ? c.paper : c.ink2 }}>{k === 'task' ? 'Milestone' : 'Bloods'}</Text>
+                <Text style={{ fontFamily: font.semibold, fontSize: 13, color: mKind === k ? c.sheet : c.ink2 }}>{k === 'task' ? 'Milestone' : 'Bloods'}</Text>
               </Pressable>
             ))}
           </View>

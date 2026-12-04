@@ -15,7 +15,7 @@ export function SubTabs<T extends string>({ tabs, value, onChange }: { tabs: [T,
         return (
           <Pressable key={k} onPress={() => onChange(k)} accessibilityRole="tab" accessibilityState={{ selected: on }}
             style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.surface }}>
-            <Text style={{ fontFamily: font.medium, fontSize: 14, color: on ? c.paper : c.ink2 }}>{l}</Text>
+            <Text style={{ fontFamily: font.medium, fontSize: 14, color: on ? c.sheet : c.ink2 }}>{l}</Text>
           </Pressable>
         );
       })}
@@ -31,7 +31,7 @@ export function Pill({ label, on, onPress, dot, cat = 'move', small }: { label: 
       style={{ minHeight: small ? 30 : 34, paddingHorizontal: small ? 11 : 13, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 6,
         borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : c.surface }}>
       {dot && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.cat[cat].fill, borderWidth: 1, borderColor: c.cat[cat].ink }} />}
-      <Text style={{ fontFamily: font.bold, fontSize: small ? 11 : 12.5, color: on ? c.paper : c.ink2 }}>{label}</Text>
+      <Text style={{ fontFamily: font.bold, fontSize: small ? 11 : 12.5, color: on ? c.sheet : c.ink2 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -46,7 +46,7 @@ export function Segmented<T extends string | number>({ items, value, onChange, c
         return (
           <Pressable key={String(v)} onPress={() => onChange(v)} accessibilityRole="button" accessibilityState={{ selected: on }}
             style={{ minHeight: 30, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? (dark ? c.ink : c.cat[cat].fill) : 'transparent' }}>
-            <Text style={{ fontFamily: font.bold, fontSize: 11.5, color: on ? (dark ? c.paper : c.cat[cat].on) : c.muted }}>{l}</Text>
+            <Text style={{ fontFamily: font.bold, fontSize: 11.5, color: on ? (dark ? c.sheet : c.cat[cat].on) : c.muted }}>{l}</Text>
           </Pressable>
         );
       })}

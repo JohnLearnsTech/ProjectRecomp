@@ -67,7 +67,7 @@ export function RoutineSheet({ edit, kind0, onClose }: { edit: Routine | null; k
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
-        <ScrollView style={{ maxHeight: '92%', backgroundColor: c.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22 }} keyboardShouldPersistTaps="handled"
+        <ScrollView style={{ maxHeight: '92%', backgroundColor: c.sheet, borderTopLeftRadius: 22, borderTopRightRadius: 22 }} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 36, gap: 14 }}>
           <View style={{ alignItems: 'center' }}><View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: c.line }} /></View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>

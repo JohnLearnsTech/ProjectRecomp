@@ -41,12 +41,63 @@ import kotlin.math.pow
  */
 object RecompWidgets {
   private const val PREFS = "recomp_widgets"
-  private val WHITE = Color.WHITE
-  private val GREY = Color.parseColor("#8C8C8C")
-  private val DIM = Color.parseColor("#484848")
-  private val OFF = Color.parseColor("#2B2B2B")
-  private val RED = Color.parseColor("#FF2A1C")
-  private val BLACK = Color.BLACK
+  // Landscape: the widgets sit on the same sky as the app, so their colours follow the time of
+  // day. WHITE is the main text, GREY the quiet text, RED the one accent, BLACK the text on a
+  // filled button; the names are kept from the Dot Matrix design they replaced.
+  private var WHITE = Color.parseColor("#F2F0E8")
+  private var GREY = Color.parseColor("#C4C1B6")
+  private var DIM = Color.parseColor("#8E8B84")
+  private var OFF = Color.parseColor("#40F2F0E8")
+  private var RED = Color.parseColor("#F2D58A")
+  private var BLACK = Color.parseColor("#0E1322")
+  private enum class Sky { DAWN, DAY, DUSK, NIGHT }
+  private fun skyNow(): Sky {
+    val cal = Calendar.getInstance(); val h = cal.get(Calendar.HOUR_OF_DAY) + cal.get(Calendar.MINUTE) / 60f
+    return if (h >= 5f && h < 9f) Sky.DAWN else if (h >= 9f && h < 16.5f) Sky.DAY else if (h >= 16.5f && h < 19f) Sky.DUSK else Sky.NIGHT
+  }
+  private fun inks(sky: Sky) {
+    val dark = sky == Sky.NIGHT || sky == Sky.DUSK
+    WHITE = Color.parseColor(if (dark) "#F2F0E8" else "#14221A")
+    GREY = Color.parseColor(if (dark) "#D6D3C8" else "#33413A")
+    DIM = Color.parseColor(if (dark) "#9A978F" else "#6C7A6F")
+    OFF = Color.parseColor(if (dark) "#40F2F0E8" else "#3314221A")
+    RED = Color.parseColor(if (dark) "#F2D58A" else "#8A3F06")
+    BLACK = Color.parseColor(if (dark) "#0E1322" else "#F4F2EC")
+  }
+  private val SKIES = mapOf(
+    Sky.NIGHT to intArrayOf(0xFF03060F.toInt(), 0xFF0A1330.toInt(), 0xFF1B2752.toInt()),
+    Sky.DUSK to intArrayOf(0xFF14163A.toInt(), 0xFF2E2F63.toInt(), 0xFF7A5378.toInt()),
+    Sky.DAWN to intArrayOf(0xFF8FA9CE.toInt(), 0xFFC7D4E4.toInt(), 0xFFF1DCC6.toInt()),
+    Sky.DAY to intArrayOf(0xFFA9C3E0.toInt(), 0xFFD6E3EF.toInt(), 0xFFEEF1EA.toInt()),
+  )
+  private val HILLS = mapOf(
+    Sky.NIGHT to intArrayOf(0xFF141B33.toInt(), 0xFF0B1022.toInt()), Sky.DUSK to intArrayOf(0xFF3E3157.toInt(), 0xFF251E3D.toInt()),
+    Sky.DAWN to intArrayOf(0xFFA9BFA2.toInt(), 0xFF86A57F.toInt()), Sky.DAY to intArrayOf(0xFFB7CBA9.toInt(), 0xFF93B184.toInt()),
+  )
+  /** The card's sky: a gradient for the hour, stars after dark, two low hills, rounded corners.
+   *  Drawn at half resolution (it is soft anyway) to keep the widget's bitmaps small. */
+  private fun background(c: Card, sky: Sky) {
+    val w = (c.wDp * c.density / 2).toInt().coerceAtLeast(20); val h = (c.hDp * c.density / 2).toInt().coerceAtLeast(20)
+    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val cv = Canvas(bmp)
+    val r = 13f * c.density
+    val clip = Path().apply { addRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, Path.Direction.CW) }
+    cv.clipPath(clip)
+    val cols = SKIES[sky]!!
+    val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), cols, floatArrayOf(0f, 0.6f, 1f), android.graphics.Shader.TileMode.CLAMP) }
+    cv.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+    if (sky == Sky.NIGHT || sky == Sky.DUSK) {
+      val rnd = java.util.Random(7); val sp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+      repeat((w * h / 900).coerceIn(8, 40)) {
+        sp.alpha = 90 + rnd.nextInt(160)
+        cv.drawCircle(rnd.nextFloat() * w, rnd.nextFloat() * h * 0.75f, 0.4f * c.density / 2 + rnd.nextFloat() * 0.5f * c.density / 2, sp)
+      }
+    }
+    val hills = HILLS[sky]!!; val hp = Paint(Paint.ANTI_ALIAS_FLAG)
+    hp.color = hills[0]; cv.drawPath(Path().apply { moveTo(0f, h * 0.86f); cubicTo(w * 0.3f, h * 0.8f, w * 0.6f, h * 0.84f, w.toFloat(), h * 0.82f); lineTo(w.toFloat(), h.toFloat()); lineTo(0f, h.toFloat()); close() }, hp)
+    hp.color = hills[1]; cv.drawPath(Path().apply { moveTo(0f, h * 0.93f); cubicTo(w * 0.35f, h * 0.89f, w * 0.7f, h * 0.95f, w.toFloat(), h * 0.91f); lineTo(w.toFloat(), h.toFloat()); lineTo(0f, h.toFloat()); close() }, hp)
+    c.v.setImageViewBitmap(R.id.bg, bmp)
+  }
 
   fun save(ctx: Context, json: String) {
     ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("data", json).apply()
@@ -76,7 +127,9 @@ object RecompWidgets {
     val opts = try { mgr.getAppWidgetOptions(id) } catch (e: Exception) { null }
     val oneRow = cls == StepsWidget::class.java || cls == LiftWidget::class.java
     val c = Card(ctx, opts, if (oneRow) 135 else 135, if (oneRow) 60 else 136)
+    val sky = skyNow(); inks(sky)
     try {
+      background(c, sky)
       when (cls) {
         StepsWidget::class.java -> steps(c, d)
         FoodWidget::class.java -> food(c, d)
@@ -85,7 +138,7 @@ object RecompWidgets {
         TimerWidget::class.java -> timer(c, d)
         else -> habits(c, d)
       }
-    } catch (e: Exception) { c.reset(); stale(c, "Recomp") }
+    } catch (e: Exception) { c.reset(); try { background(c, sky) } catch (x: Exception) { /* plain card */ }; stale(c, "Recomp") }
     mgr.updateAppWidget(id, c.v)
   }
 
@@ -134,12 +187,12 @@ object RecompWidgets {
     val rows = ICONS[kind] ?: return
     val cell = size / rows.size; val dot = cell * 0.8f
     val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-    rows.forEachIndexed { r, row -> row.forEachIndexed { col, ch -> if (ch == '#') cv.drawRect(x + col * cell, y + r * cell, x + col * cell + dot, y + r * cell + dot, p) } }
+    rows.forEachIndexed { r, row -> row.forEachIndexed { col, ch -> if (ch == '#') cv.drawCircle(x + col * cell + dot / 2, y + r * cell + dot / 2, dot * 0.55f, p) } }
   }
 
   // ── The label row: left text, and a right text that shortens or drops when there's no room ──
   private fun label(c: Card, left: String, right: String? = null, leftRed: Boolean = false, rightRed: Boolean = false, short: String? = null) {
-    val p = paint(c, R.font.space_grotesk_medium, 10f * c.ks, GREY, 0.14f)
+    val p = paint(c, R.font.geist_medium, 10f * c.ks, GREY, 0.14f)
     val l = left.uppercase(Locale.ROOT)
     val gap = 10f * c.density
     fun fits(r: String?) = r == null || p.measureText(l) + gap + p.measureText(r.uppercase(Locale.ROOT)) <= c.inner
@@ -163,9 +216,9 @@ object RecompWidgets {
     val width: Float
     init {
       var sp = sp0 * c.k
-      var pp = paint(c, R.font.doto_black, sp, color)
+      var pp = paint(c, R.font.geist_regular, sp, color)
       fun w(q: Paint): Float { val cb = capBox(q, "0"); return q.measureText(text) + if (ico != null) cb.height() * 1.24f else 0f }
-      while (w(pp) > maxW && sp > 10f) { sp -= 1f; pp = paint(c, R.font.doto_black, sp, color) }
+      while (w(pp) > maxW && sp > 10f) { sp -= 1f; pp = paint(c, R.font.geist_regular, sp, color) }
       p = pp; cap = capBox(p, "0"); width = w(p)
     }
     override val h get() = cap.height().toFloat()
@@ -178,7 +231,7 @@ object RecompWidgets {
   }
 
   /** A centred line of text, cut short with … to fit. */
-  private class Line(val c: Card, text: String, val color: Int = GREY, res: Int = R.font.space_grotesk_medium, sp: Float = 11f * c.ks) : Part {
+  private class Line(val c: Card, text: String, val color: Int = GREY, res: Int = R.font.geist_medium, sp: Float = 11f * c.ks) : Part {
     val p = paint(c, res, sp, color)
     val t = ellipsize(p, text, c.inner.toFloat())
     val top = capBox(p, "H").top
@@ -212,7 +265,7 @@ object RecompWidgets {
 
   // ── Buttons: one spans the row, two share it; text centred on its capitals ──
   private class Btn(val text: String, val filled: Boolean, val icon: String?, val intent: PendingIntent)
-  private fun pillHeight(c: Card): Float { val p = paint(c, R.font.space_grotesk_bold, 11f * c.ks, BLACK, 0.06f); return capBox(p).height() + 2 * c.g(7.5f) }
+  private fun pillHeight(c: Card): Float { val p = paint(c, R.font.geist_semibold, 11f * c.ks, BLACK, 0.06f); return capBox(p).height() + 2 * c.g(7.5f) }
   private fun buttons(c: Card, items: List<Btn>) {
     c.v.setViewVisibility(R.id.btns, View.VISIBLE)
     val gap = 8f * c.density
@@ -227,7 +280,7 @@ object RecompWidgets {
     c.v.setViewVisibility(R.id.bgap, if (items.size > 1) View.VISIBLE else View.GONE)
   }
   private fun pill(c: Card, s: String, filled: Boolean, icon: String?, width: Int): Bitmap {
-    val p = paint(c, R.font.space_grotesk_bold, 11f * c.ks, if (filled) BLACK else WHITE, 0.06f)
+    val p = paint(c, R.font.geist_semibold, 11f * c.ks, if (filled) BLACK else WHITE, 0.06f)
     val t = s.uppercase(Locale.ROOT)
     val cap = capBox(p)
     val h = ceil(cap.height() + 2 * c.g(7.5f)).toInt()
@@ -281,7 +334,7 @@ object RecompWidgets {
 
   private fun stale(c: Card, name: String) {
     label(c, name)
-    body(c, listOf(Line(c, "Tap to load today", WHITE, R.font.space_grotesk_bold, 13f * c.ks)))
+    body(c, listOf(Line(c, "Tap to load today", WHITE, R.font.geist_semibold, 13f * c.ks)))
     c.v.setOnClickPendingIntent(R.id.root, link(c.ctx, "recomp:///"))
   }
 
@@ -334,7 +387,7 @@ object RecompWidgets {
     val span = r.optInt("span", 1).coerceIn(1, 20); val on = r.optInt("done", 0)
     val next = r.optString("next", ""); val need = r.optInt("need")
     body(c, listOf(
-      Line(c, r.optString("name"), WHITE, R.font.space_grotesk_bold, 19f * c.k),
+      Line(c, r.optString("name"), WHITE, R.font.geist_semibold, 19f * c.k),
       Pips(c, span, on),
       Line(c, if (next.isNotEmpty() && next != "null") "$need day${if (need == 1) "" else "s"} to $next" else "Top rank. Keep it."),
     ))

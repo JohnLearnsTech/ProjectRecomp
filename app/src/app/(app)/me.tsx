@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { SceneHost } from '../../components/SceneHost';
 import { Animated, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScreenHeader } from '../../components/ScreenHeader';
@@ -30,6 +31,7 @@ export default function Me() {
   };
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.paper }} edges={['top']}>
+      <SceneHost />
       <ScrollView ref={scroll} contentContainerStyle={[s.screen, { paddingBottom: 60 }]} keyboardShouldPersistTaps="handled" stickyHeaderIndices={[1]}>
         <ScreenHeader title="Me" strip={false} dayLine={false} onMe />
         <View style={{ backgroundColor: c.paper, paddingVertical: 6, marginHorizontal: -20, paddingHorizontal: 20 }}>
@@ -46,7 +48,7 @@ export default function Me() {
         <Text style={[s.label, { fontSize: 12, lineHeight: 18, marginTop: 6 }]}>Project Recomp is a training, nutrition and habits tool. Its targets come from standard formulas and your own logs; they are not medical advice.</Text>
       </ScrollView>
       <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 20, right: 20, bottom: 28, opacity: fade, alignItems: 'center' }}>
-        {toastText && <View style={{ backgroundColor: c.ink, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 11 }}><Text style={{ color: c.paper, fontFamily: font.semibold, fontSize: 14 }}>{toastText}</Text></View>}
+        {toastText && <View style={{ backgroundColor: c.ink, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 11 }}><Text style={{ color: c.sheet, fontFamily: font.semibold, fontSize: 14 }}>{toastText}</Text></View>}
       </Animated.View>
     </SafeAreaView>
   );

@@ -194,7 +194,7 @@ export default function Food() {
                       {q.saved && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                         <Text style={[s.body, { fontFamily: font.bold, flex: 1 }]} numberOfLines={1}>★ {q.title}</Text>
                         {fqEdit && <Pressable onPress={() => { const sv = q.saved!; run(async () => { await db.deleteSavedMeal(sv.id); toast(`Removed “${sv.name}”`, () => run(() => db.saveMeal(sv.name, sv.sig, sv.rows))); }); }} accessibilityLabel={`Remove ${q.title}`} hitSlop={8}
-                          style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.paper, fontSize: 13, lineHeight: 15 }}>×</Text></Pressable>}
+                          style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.sheet, fontSize: 13, lineHeight: 15 }}>×</Text></Pressable>}
                       </View>}
                       {q.rows.slice(0, 3).map((r, i) => (
                         <View key={i} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
@@ -361,7 +361,7 @@ function Sheet({ title, children, onClose }: { title: string; children: React.Re
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
-        <View style={{ backgroundColor: c.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32, gap: 12 }}>
+        <View style={{ backgroundColor: c.sheet, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32, gap: 12 }}>
           <Text style={s.cardTitle}>{title}</Text>
           {children}
         </View>
@@ -433,7 +433,7 @@ function EditRow({ row, keyed, cuisine, meals, day, onClose, onDone }: { row: Ro
             {[...meals, newMeal].map((m) => (
               <Pressable key={m} onPress={() => setMeal(m)} accessibilityState={{ selected: meal === m }}
                 style={{ minHeight: 36, paddingHorizontal: 12, borderRadius: 999, justifyContent: 'center', backgroundColor: meal === m ? c.ink : c.surface }}>
-                <Text style={{ fontFamily: font.semibold, fontSize: 13, color: meal === m ? c.paper : c.ink2 }}>{m === newMeal ? 'New meal' : `Meal ${m}`}</Text>
+                <Text style={{ fontFamily: font.semibold, fontSize: 13, color: meal === m ? c.sheet : c.ink2 }}>{m === newMeal ? 'New meal' : `Meal ${m}`}</Text>
               </Pressable>
             ))}
           </View>
@@ -474,7 +474,7 @@ function MealSheet({ day, meal, at, meals, onClose, onDone }: { day: string; mea
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: '#0006' }} onPress={onClose} accessibilityLabel="Close" />
-      <View style={{ backgroundColor: c.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32, gap: 12 }}>
+      <View style={{ backgroundColor: c.sheet, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32, gap: 12 }}>
         <Text style={s.cardTitle}>Meal {meal}</Text>
         <Text style={[s.label, { fontFamily: font.semibold }]}>Eaten at</Text>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -488,7 +488,7 @@ function MealSheet({ day, meal, at, meals, onClose, onDone }: { day: string; mea
           {Array.from({ length: Math.max(...meals, meal) }, (_, i) => i + 1).map((m) => (
             <Pressable key={m} onPress={() => setNo(m)} accessibilityState={{ selected: no === m }}
               style={{ minWidth: 44, minHeight: 40, paddingHorizontal: 12, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: no === m ? c.ink : c.surface2 }}>
-              <Text style={{ fontFamily: font.semibold, color: no === m ? c.paper : c.ink2 }}>{m}</Text>
+              <Text style={{ fontFamily: font.semibold, color: no === m ? c.sheet : c.ink2 }}>{m}</Text>
             </Pressable>
           ))}
         </View>

@@ -384,7 +384,7 @@ function HabitSheet(p: {
     <Modal transparent animationType="slide" onRequestClose={p.onClose}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>
         <Pressable style={{ flex: 1 }} onPress={p.onClose} accessibilityLabel="Close" />
-        <ScrollView style={{ maxHeight: '88%', backgroundColor: c.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32, gap: 12 }}>
+        <ScrollView style={{ maxHeight: '88%', backgroundColor: c.sheet, borderTopLeftRadius: 22, borderTopRightRadius: 22 }} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32, gap: 12 }}>
           <View style={{ alignItems: 'center' }}><View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: c.line }} /></View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Text style={{ flex: 1, fontFamily: font.bold, fontSize: 18, color: c.ink }}>{h.name}</Text>

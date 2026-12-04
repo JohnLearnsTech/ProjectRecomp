@@ -2,6 +2,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { useRecomp } from '../../../lib/recomp';
 import { BottomBar } from '../../../components/BottomBar';
+import { SceneHost } from '../../../components/SceneHost';
 import { useTheme } from '../../../lib/theme';
 
 export default function TabsLayout() {
@@ -12,6 +13,8 @@ export default function TabsLayout() {
   // r19 maybeOnboard(): no goal yet means setup.
   if (engine.G.provisional) return <Redirect href="/onboarding" />;
   return (
+    <View style={{ flex: 1 }}>
+    <SceneHost />
     <Tabs tabBar={(p) => <BottomBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.paper } }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="food" />
@@ -19,5 +22,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="train" />
       <Tabs.Screen name="progress" />
     </Tabs>
+    </View>
   );
 }

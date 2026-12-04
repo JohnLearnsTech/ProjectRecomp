@@ -132,7 +132,7 @@ function CueEditor({ cue, onClose, onSaved }: { cue: Cue | null; onClose: () => 
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: '#0006' }} onPress={onClose} accessibilityLabel="Close" />
-      <View style={{ backgroundColor: c.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32, gap: 12 }}>
+      <View style={{ backgroundColor: c.sheet, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32, gap: 12 }}>
         <Text style={s.cardTitle}>When will you lift?</Text>
         <Text style={s.label}>Tie it to something you already do every day. People who decide the when and where in advance follow through far more often.</Text>
         <Text style={[s.label, { fontFamily: font.semibold }]}>Before my…</Text>
@@ -140,7 +140,7 @@ function CueEditor({ cue, onClose, onSaved }: { cue: Cue | null; onClose: () => 
           {ANCHORS.map((a) => (
             <Pressable key={a} onPress={() => setAnchor(a)} accessibilityState={{ selected: anchor === a }}
               style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', backgroundColor: anchor === a ? c.ink : c.surface2 }}>
-              <Text style={{ fontFamily: font.medium, color: anchor === a ? c.paper : c.ink2 }}>{a}</Text>
+              <Text style={{ fontFamily: font.medium, color: anchor === a ? c.sheet : c.ink2 }}>{a}</Text>
             </Pressable>
           ))}
         </View>

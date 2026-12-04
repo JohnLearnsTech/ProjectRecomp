@@ -27,8 +27,17 @@ export function BottomBar({ state, navigateToTab }: BottomTabBarProps) {
     routines: (pl.inRange && habits.some((h) => { const v = e.habits?.[h.id]; return h.type === 'build' && !(v != null && v >= h.goal); })) || rt.today.some((x) => x.late),
   };
   const routes = state.routes.filter((r) => TABS[r.name]);
+  const land = c.look === 'landscape';
   const tab = (r: (typeof routes)[number]) => {
     const t = TABS[r.name], active = state.routes[state.index]?.key === r.key;
+    // Landscape: icons only on the open sky, the current tab at full strength with a dot under it.
+    if (land) return (
+      <Pressable key={r.key} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={() => navigateToTab(r.key)} accessibilityLabel={t.label}
+        style={{ flex: 1, height: 52, alignItems: 'center', justifyContent: 'center', gap: 5 }}>
+        <Icon name={t.icon} size={22} stroke={active ? 2.1 : 1.6} color={active ? c.ink : c.ink2} />
+        <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: active ? c.ink : due[r.name] ? c.warn : 'transparent' }} />
+      </Pressable>
+    );
     return (
       <Pressable key={r.key} accessibilityRole="tab" accessibilityState={{ selected: active }} onPress={() => navigateToTab(r.key)}
         accessibilityLabel={t.label}
@@ -41,6 +50,18 @@ export function BottomBar({ state, navigateToTab }: BottomTabBarProps) {
       </Pressable>
     );
   };
+  if (land) return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 10 }}>
+      <View style={{ height: 64, flexDirection: 'row', alignItems: 'center' }}>
+        {routes.slice(0, 2).map(tab)}
+        <Pressable accessibilityLabel="Quick log" onPress={() => router.push('/quick')}
+          style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 1.5, borderColor: c.ink, alignItems: 'center', justifyContent: 'center', marginHorizontal: 6 }}>
+          <Icon name="plus" size={20} stroke={1.8} color={c.ink} />
+        </Pressable>
+        {routes.slice(2).map(tab)}
+      </View>
+    </View>
+  );
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 12, right: 12, bottom: insets.bottom + 12 }}>
       <View style={{ height: 68, borderRadius: 22, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 2,
@@ -48,7 +69,7 @@ export function BottomBar({ state, navigateToTab }: BottomTabBarProps) {
         {routes.slice(0, 2).map(tab)}
         <Pressable accessibilityLabel="Quick log" onPress={() => router.push('/quick')}
           style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="plus" size={22} stroke={2.4} color={c.paper} />
+          <Icon name="plus" size={22} stroke={2.4} color={c.sheet} />
         </Pressable>
         {routes.slice(2).map(tab)}
       </View>

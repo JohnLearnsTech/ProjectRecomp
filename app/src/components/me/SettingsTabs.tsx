@@ -198,8 +198,8 @@ export function SettingsTab({ storedKey, setStoredKey, toast }: { storedKey: str
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {LOOKS.map(([k, l, sub]) => {
             const on = prefs.look === k;
-            const [paper, surface, ink] = lookSwatch(k, dark || k === 'amoled' ? 'dark' : 'light');
-            const dot = k === 'dotmatrix' ? '#FF2A1C' : c.cat.move.fill;
+            const [paper, surface, ink] = k === 'landscape' ? ['#0A1330', '#1B2752', '#F2F0E8'] : lookSwatch(k, dark || k === 'amoled' ? 'dark' : 'light');
+            const dot = k === 'dotmatrix' ? '#FF2A1C' : k === 'landscape' ? '#F2D58A' : c.cat.move.fill;
             return (
               <Pressable key={k} onPress={() => setPrefs({ look: k })} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${l}. ${sub}`}
                 style={{ width: '31.5%', flexGrow: 1, borderRadius: 14, borderWidth: on ? 2 : 1, borderColor: on ? c.ink : c.line, overflow: 'hidden', backgroundColor: c.surface }}>
@@ -215,15 +215,15 @@ export function SettingsTab({ storedKey, setStoredKey, toast }: { storedKey: str
             );
           })}
         </View>
-        {line('Light or dark', prefs.look === 'amoled' ? 'True Black is always dark.' : 'Auto follows your phone.',
+        {prefs.look !== 'landscape' && line('Light or dark', prefs.look === 'amoled' ? 'True Black is always dark.' : 'Auto follows your phone.',
           <Segmented items={[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]} value={prefs.theme} onChange={(t) => setPrefs({ theme: t })} />)}
-        {line('Colour', prefs.look === 'dotmatrix' ? 'Dot Matrix uses its own red. Pick another theme to choose a colour.' : 'The accent used for buttons, rings and progress.')}
+        {line('Colour', prefs.look === 'landscape' ? 'Landscape follows the sky: light text at night, dark by day. Pick another theme to choose a colour.' : prefs.look === 'dotmatrix' ? 'Dot Matrix uses its own red. Pick another theme to choose a colour.' : 'The accent used for buttons, rings and progress.')}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {ACCENTS.map(([k, l, cols]) => {
             const on = prefs.accent === k;
             return (
-              <Pressable key={k} onPress={() => setPrefs({ accent: k })} accessibilityRole="button" accessibilityState={{ selected: on, disabled: prefs.look === 'dotmatrix' }} disabled={prefs.look === 'dotmatrix'}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, paddingHorizontal: 12, borderRadius: 999, borderWidth: on ? 2 : 1, borderColor: on ? c.ink : c.line, backgroundColor: c.surface, opacity: prefs.look === 'dotmatrix' ? 0.4 : 1 }}>
+              <Pressable key={k} onPress={() => setPrefs({ accent: k })} accessibilityRole="button" accessibilityState={{ selected: on, disabled: prefs.look === 'dotmatrix' || prefs.look === 'landscape' }} disabled={prefs.look === 'dotmatrix' || prefs.look === 'landscape'}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, paddingHorizontal: 12, borderRadius: 999, borderWidth: on ? 2 : 1, borderColor: on ? c.ink : c.line, backgroundColor: c.surface, opacity: (prefs.look === 'dotmatrix' || prefs.look === 'landscape') ? 0.4 : 1 }}>
                 <View style={{ width: 20, height: 20, borderRadius: 10, overflow: 'hidden', flexDirection: 'row', flexWrap: 'wrap', borderWidth: 1, borderColor: c.lineSoft }}>
                   {cols.length === 1 ? <View style={{ width: '100%', height: '100%', backgroundColor: cols[0] }} /> : cols.map((x) => <View key={x} style={{ width: '33.4%', height: '50%', backgroundColor: x }} />)}
                 </View>

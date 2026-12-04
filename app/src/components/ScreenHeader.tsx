@@ -42,7 +42,7 @@ export function ScreenHeader({ title, strip = true, dayLine = true, onMe = false
       </Text>
         {day !== maxDay && (
           <Pressable onPress={() => setDay(maxDay)} accessibilityLabel="Back to today" style={{ minHeight: 28, paddingHorizontal: 12, borderRadius: 999, backgroundColor: c.ink, justifyContent: 'center' }}>
-            <Text style={{ fontFamily: font.bold, fontSize: 12, color: c.paper }}>Today</Text>
+            <Text style={{ fontFamily: font.bold, fontSize: 12, color: c.sheet }}>Today</Text>
           </Pressable>
         )}
       </View>}

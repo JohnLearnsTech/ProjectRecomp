@@ -17,6 +17,7 @@ import { HabitResize, WeekBudget } from '../../../components/Coach';
 import { useQuests } from '../../../lib/game';
 import { reviewDue } from '../../../domain/ai';
 import { Celebrate, GameBar } from '../../../components/Game';
+import { LandHero } from '../../../components/LandHero';
 import * as db from '../../../lib/db';
 import { evidence, latestWeight, trainedOn, useHistory } from '../../../lib/history';
 import { useRecomp } from '../../../lib/recomp';
@@ -29,6 +30,7 @@ const n = (x: number) => Math.round(x).toLocaleString('en-IN');
 export default function Today() {
   const { engine, day, maxDay, rev, refresh, error } = useRecomp();
   const { c, s } = useTheme('move');
+  const land = c.look === 'landscape';
   const h = useHistory();
   const { habit, stop, start, pause } = useLocalSearchParams<{ habit?: string; stop?: string; start?: string; pause?: string }>();
   // The widget's Start and Pause for a habit timer (a walk's live tracker follows the timer).
@@ -74,11 +76,11 @@ export default function Today() {
     <SafeAreaView style={{ flex: 1, backgroundColor: c.paper }} edges={['top']}>
       <ScrollView contentContainerStyle={s.screen} refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}>
         <ScreenHeader title="Today" />
-        <GameBar />
+        {land ? <LandHero /> : <GameBar />}
         {error && <Text style={s.error}>{error}</Text>}
         <Nudge />
 
-        <View style={[s.card, { borderTopWidth: 4, borderTopColor: c.cat.move.fill }]}>
+        <View style={[s.card, !land && { borderTopWidth: 4, borderTopColor: c.cat.move.fill }]}>
           {!P.inRange ? (
             <>
               <Text style={s.label}>{P.idx < 0 ? 'Before the start line' : 'Plan finished'}</Text>
@@ -102,12 +104,12 @@ export default function Today() {
                 <HeroRow title="Weekly review" text={quests.review ? 'A week since the last one' : 'Your first one is ready'}
                   action={{ label: 'Run it', onPress: () => router.navigate({ pathname: '/progress', params: { at: 'review' } }) }} />
               )}
-              <View style={s.hairline} />
-              <View style={[s.row, { gap: 14 }]}>
+              {!land && <View style={s.hairline} />}
+              {!land && <View style={[s.row, { gap: 14 }]}>
                 <Tile value={n(Math.abs(kLeft))} label={kLeft >= 0 ? 'kcal left' : 'kcal over'} frac={kc / (P.kcal || 1)} color={kLeft < 0 ? c.warn : c.cat.food.fill} onPress={() => router.navigate('/food')} />
                 <Tile value={String(pLeft)} label="g protein to go" frac={pr / (P.protein || 1)} color={c.cat.protein.fill} onPress={() => router.navigate('/food')} ok={hasFood && pLeft === 0} />
                 <Tile value={n(steps)} label={`of ${n(P.steps)} steps`} frac={steps / (P.steps || 1)} color={c.cat.move.fill} onPress={() => router.push('/quick')} ok={steps >= P.steps} />
-              </View>
+              </View>}
               {stepsSupported && !stepsConnected() && day === maxDay && (
                 <Pressable onPress={() => { try { localStorage.setItem('recomp:metab', 'settings'); } catch { /* ignore */ } router.push('/me'); }} accessibilityRole="button">
                   <Text style={[s.label, { color: c.cat.move.ink, fontFamily: font.semibold }]}>Count steps automatically from your phone ›</Text>
@@ -117,7 +119,7 @@ export default function Today() {
           )}
         </View>
 
-        <Pressable onPress={() => setQuote(nextQuote())} accessibilityLabel="Next quote"
+        {!land && <Pressable onPress={() => setQuote(nextQuote())} accessibilityLabel="Next quote"
           style={[s.card, { backgroundColor: c.pauseBg, gap: 14 }]}>
           <Text style={[s.label, { color: c.pauseInk, opacity: 0.7 }]}>
             {P.inRange ? `Day ${dayN} · for when you don't feel like it` : "For the days you don't feel like it"}
@@ -154,7 +156,7 @@ export default function Today() {
             style={{ alignSelf: 'flex-start', width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: '#ffffff33', alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="shuffle" size={16} color={c.pauseInk} />
           </Pressable>
-        </Pressable>
+        </Pressable>}
 
         <WeekBudget />
         <WeekCard />

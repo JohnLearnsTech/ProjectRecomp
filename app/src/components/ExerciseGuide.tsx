@@ -43,7 +43,7 @@ function Frames({ frames, name }: { frames: [string, string]; name: string }) {
   );
 }
 
-export function ExerciseGuide({ name }: { name: string }) {
+export function ExerciseGuide({ name, framesOnly, noFrames }: { name: string; framesOnly?: boolean; noFrames?: boolean }) {
   const { c, s } = useTheme('train');
   const x = exInfo(name);
   const strong = c.cat.train.fill, light = mix(c.cat.train.fill, c.surface, 0.42);
@@ -59,9 +59,10 @@ export function ExerciseGuide({ name }: { name: string }) {
     </View>
   );
   if (!x.frames && !data.length) return null;
+  if (framesOnly) return x.frames ? <Frames frames={x.frames} name={name} /> : null;
   return (
     <View style={{ gap: 10 }}>
-      {x.frames && <Frames frames={x.frames} name={name} />}
+      {x.frames && !noFrames && <Frames frames={x.frames} name={name} />}
       {x.frames && x.like && <Text style={[s.label, { marginTop: -4 }]}>Shown: {x.like}, a similar movement. Follow the notes for your version.</Text>}
       {data.length > 0 && (
         <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.lineSoft, backgroundColor: c.surface, padding: 12, gap: 10 }}>

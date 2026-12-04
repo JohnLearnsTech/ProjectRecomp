@@ -68,7 +68,7 @@ function CalibrateSheet({ onClose, onSaved }: { onClose: () => void; onSaved: (f
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={{ flex: 1, backgroundColor: '#0006' }} onPress={phase === 'walking' ? undefined : onClose} accessibilityLabel="Close" />
-      <View style={{ backgroundColor: c.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32, gap: 12 }}>
+      <View style={{ backgroundColor: c.sheet, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32, gap: 12 }}>
         <Text style={s.cardTitle}>Calibrate steps</Text>
         {phase === 'ready' && (
           <>

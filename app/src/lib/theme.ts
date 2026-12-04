@@ -1,6 +1,7 @@
 import 'expo-sqlite/localStorage/install';
 import { useMemo, useSyncExternalStore } from 'react';
 import { StyleSheet, useColorScheme } from 'react-native';
+import { isDarkPhase, usePhase } from './scene';
 
 // reference/design/tokens.json plus r19's palettes (Me, Settings, Colour). Multi, the default, gives
 // each kind of thing its own colour (move, food, protein, train, habit, body) and each screen's
@@ -9,12 +10,12 @@ const base = {
   light: {
     paper: '#F4F5F1', surface: '#FFFFFF', surface2: '#FAFBF6', ink: '#101210', ink2: '#3B403A', muted: '#5F665D',
     line: '#DFE1DA', lineSoft: '#ECEEE7', warn: '#B05C10', warnSoft: '#FBEBD6', danger: '#B93326', dangerSoft: '#FADCD8',
-    gold: '#87680F', goldSoft: '#F8F0D2', pauseBg: '#101210', pauseInk: '#F3F5F0',
+    gold: '#87680F', goldSoft: '#F8F0D2', pauseBg: '#101210', pauseInk: '#F3F5F0', sheet: '#FFFFFF',
   },
   dark: {
     paper: '#08090A', surface: '#131416', surface2: '#1B1D20', ink: '#F3F5F0', ink2: '#AEB4AB', muted: '#8A9188',
     line: '#242729', lineSoft: '#1C1E20', warn: '#F0A24A', warnSoft: '#33230F', danger: '#FF7466', dangerSoft: '#3A1C19',
-    gold: '#E4C468', goldSoft: '#2E2612', pauseBg: '#1F2B0D', pauseInk: '#F3F5F0',
+    gold: '#E4C468', goldSoft: '#2E2612', pauseBg: '#1F2B0D', pauseInk: '#F3F5F0', sheet: '#131416',
   },
 };
 const multi = {
@@ -47,6 +48,9 @@ const singles: Record<string, { light: Single; dark: Single }> = {
     dark: ['#F5C542', '#2E2510', '#F7D774', '#1F1600', ...DARK_GROUND, '#2E2510'] },
   rose: { light: ['#E8336E', '#FCE3EB', '#B8184D', '#FFFFFF', '#F6F3F4', '#FBF9FA', '#E5DEE1', '#F0EAED', '#2A0B16'],
     dark: ['#FF6B9A', '#3A1222', '#FF8FB3', '#2A0612', ...DARK_GROUND, '#3A1222'] },
+  // Landscape: one quiet accent that reads on the scene (moonlight on dark skies, deep green on light).
+  land: { light: ['#16251B', '#16251B14', '#1F5A3A', '#F2F0E8', '#00000000', '#FFFFFF8C', '#16251B33', '#16251B1F', '#16251B'],
+    dark: ['#F2F0E8', '#F2F0E81A', '#F2E9C9', '#0E1322', '#00000000', '#141B33A6', '#F2F0E833', '#F2F0E81F', '#0B1124'] },
   graphite: { light: ['#16181A', '#E9EAE6', '#16181A', '#FFFFFF', '#F4F4F3', '#FAFAF9', '#E0E0DD', '#ECECEA', '#16181A'],
     dark: ['#F3F5F0', '#2A2C2E', '#F3F5F0', '#0B0D0A', ...DARK_GROUND, '#1B1D20'] },
 };
@@ -60,9 +64,14 @@ export type AccentPref = 'multi' | 'lime' | 'cobalt' | 'violet' | 'ember' | 'sig
 // Themes: the ground the app sits on (backgrounds, cards, lines, text). They combine with any
 // colour and with light/dark. Dot Matrix also sets its own accent (white, black and one red), to
 // match the home screen widgets; True Black is dark only.
-export type LookPref = 'standard' | 'dotmatrix' | 'amoled' | 'paper' | 'forest' | 'ocean' | 'sunset';
+export type LookPref = 'landscape' | 'standard' | 'dotmatrix' | 'amoled' | 'paper' | 'forest' | 'ocean' | 'sunset';
 type Ground = Partial<typeof base.light>;
 const GROUNDS: Record<LookPref, { light?: Ground; dark?: Ground }> = {
+  // Landscape: no ground of its own; the scene shows through. Cards are frosted panes of the sky.
+  landscape: {
+    light: { paper: '#00000000', surface: '#FFFFFFB3', surface2: '#FFFFFF8C', ink: '#14221A', ink2: '#26352B', muted: '#3A483E', line: '#14221A33', lineSoft: '#14221A1F', pauseBg: '#14221A', pauseInk: '#F2F0E8', warn: '#8A3F06', danger: '#9A2418', sheet: '#F4F2EC' },
+    dark: { paper: '#00000000', surface: '#0A1024B8', surface2: '#141B33A6', ink: '#F2F0E8', ink2: '#E2DFD4', muted: '#C4C1B6', line: '#F2F0E833', lineSoft: '#F2F0E81F', pauseBg: '#0B1124', pauseInk: '#F2F0E8', sheet: '#0E1322' },
+  },
   standard: {},
   dotmatrix: {
     light: { paper: '#EFEFEF', surface: '#FFFFFF', surface2: '#F6F6F6', ink: '#000000', ink2: '#333333', muted: '#6B6B6B', line: '#D8D8D8', lineSoft: '#E6E6E6', pauseBg: '#000000', pauseInk: '#FFFFFF' },
@@ -87,6 +96,7 @@ const GROUNDS: Record<LookPref, { light?: Ground; dark?: Ground }> = {
   },
 };
 export const LOOKS: [LookPref, string, string][] = [
+  ['landscape', 'Landscape', 'A living sky that follows the time of day'],
   ['standard', 'Standard', 'The original look'], ['dotmatrix', 'Dot Matrix', 'Black, white and one red, like the widgets'],
   ['amoled', 'True Black', 'Pure black, for OLED screens (dark only)'], ['paper', 'Paper', 'Warm off-white and ink'],
   ['forest', 'Forest', 'Deep greens'], ['ocean', 'Ocean', 'Navy and blue-grey'], ['sunset', 'Sunset', 'Plum and rose'],
@@ -108,7 +118,7 @@ export type Cat = { fill: string; on: string; ink: string; soft: string };
 function build(scheme: 'light' | 'dark', accent0: AccentPref, look: LookPref) {
   const cat = {} as Record<Category, Cat>;
   const ground = GROUNDS[look][scheme] ?? {};
-  const accent = (look === 'dotmatrix' ? 'dot' : accent0) as AccentPref;
+  const accent = (look === 'dotmatrix' ? 'dot' : look === 'landscape' ? 'land' : accent0) as AccentPref;
   if (accent === 'multi') {
     const b = { ...base[scheme], ...(scheme === 'light' ? { paper: '#F4F4F2', surface2: '#FAFAF8', line: '#E1E1DC', lineSoft: '#EDEDE9', pauseBg: '#141618' } : { pauseBg: '#1A1C20' }), ...ground };
     (Object.keys(multi[scheme]) as Category[]).forEach((k) => {
@@ -120,7 +130,7 @@ function build(scheme: 'light' | 'dark', accent0: AccentPref, look: LookPref) {
   const [fill, soft, ink, on, paper, surface2, line, lineSoft, pauseBg] = singles[accent][scheme];
   const b = { ...base[scheme], paper, surface2, line, lineSoft, pauseBg, ...ground };
   // The soft tint follows the theme's card colour so it sits right on every ground.
-  const soft2 = look === 'standard' || look === 'dotmatrix' ? soft : mix(fill, b.surface, scheme === 'dark' ? 0.2 : 0.14);
+  const soft2 = look === 'standard' || look === 'dotmatrix' || look === 'landscape' ? soft : mix(fill, b.surface, scheme === 'dark' ? 0.2 : 0.14);
   (Object.keys(multi.light) as Category[]).forEach((k) => { cat[k] = { fill, on, ink, soft: soft2 }; });
   return { ...b, cat, multi: false, look };
 }
@@ -131,13 +141,15 @@ const paletteFor = (scheme: 'light' | 'dark', accent: AccentPref, look: LookPref
 };
 
 // Theme and colour preferences, kept on the phone (r19 goa:theme / goa:accent).
-let prefs: { theme: ThemePref; accent: AccentPref; look: LookPref } = { theme: 'auto', accent: 'multi', look: 'standard' };
+let prefs: { theme: ThemePref; accent: AccentPref; look: LookPref } = { theme: 'auto', accent: 'multi', look: 'landscape' };
 try {
   const t = globalThis.localStorage?.getItem('recomp:theme'); const a = globalThis.localStorage?.getItem('recomp:accent');
   if (t === 'light' || t === 'dark' || t === 'auto') prefs.theme = t;
   if (a && ACCENTS.some((x) => x[0] === a)) prefs.accent = a as AccentPref;
   const l = globalThis.localStorage?.getItem('recomp:look');
   if (l && LOOKS.some((x) => x[0] === l)) prefs.look = l as LookPref;
+  // The redesign: everyone moves to Landscape once; other looks stay in Settings.
+  if (globalThis.localStorage?.getItem('recomp:land1') !== '1') { prefs.look = 'landscape'; globalThis.localStorage?.setItem('recomp:land1', '1'); globalThis.localStorage?.setItem('recomp:look', 'landscape'); }
 } catch { /* storage unavailable */ }
 const subs = new Set<() => void>();
 export const getPrefs = () => prefs;
@@ -150,34 +162,35 @@ export function setPrefs(p: Partial<typeof prefs>) {
 export const usePrefs = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, getPrefs, getPrefs);
 
 const JOST = { regular: 'Jost_400Regular', medium: 'Jost_500Medium', semibold: 'Jost_600SemiBold', bold: 'Jost_700Bold', num: 'Jost_700Bold' };
+const GEIST = { regular: 'Geist_400Regular', medium: 'Geist_500Medium', semibold: 'Geist_600SemiBold', bold: 'Geist_600SemiBold', num: 'Geist_400Regular' };
 const DOTFONTS = { regular: 'SpaceGrotesk_400Regular', medium: 'SpaceGrotesk_500Medium', semibold: 'SpaceGrotesk_700Bold', bold: 'SpaceGrotesk_700Bold', num: 'Doto_900Black' };
 /** The app's type. Screens read it as they render, so it follows the theme: Dot Matrix swaps in
  *  Space Grotesk for text and Doto (dot-matrix) for big numbers. */
 export const font = { ...JOST };
-function applyFonts(look: LookPref) { Object.assign(font, look === 'dotmatrix' ? DOTFONTS : JOST); }
+function applyFonts(look: LookPref) { Object.assign(font, look === 'dotmatrix' ? DOTFONTS : look === 'landscape' ? GEIST : JOST); }
 applyFonts(prefs.look);
 
 const makeStyles = (c: Palette, accent: Cat) =>
   StyleSheet.create({
     screen: { flexGrow: 1, backgroundColor: c.paper, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 14 },
-    title: { color: c.ink, fontSize: 32, fontFamily: font.bold },
-    cardTitle: { color: c.ink, fontSize: 23, fontFamily: font.bold },
+    title: { color: c.ink, fontSize: c.look === 'landscape' ? 36 : 32, fontFamily: c.look === 'landscape' ? font.medium : font.bold, letterSpacing: c.look === 'landscape' ? -0.9 : 0 },
+    cardTitle: { color: c.ink, fontSize: c.look === 'landscape' ? 21 : 23, fontFamily: c.look === 'landscape' ? font.medium : font.bold, letterSpacing: c.look === 'landscape' ? -0.4 : 0 },
     section: { color: c.ink, fontSize: 19, fontFamily: font.semibold },
-    stat: { color: c.ink, fontSize: 23, fontFamily: c.look === 'dotmatrix' ? font.num : font.semibold, fontVariant: ['tabular-nums'] },
+    stat: { color: c.ink, fontSize: c.look === 'landscape' ? 26 : 23, fontFamily: c.look === 'dotmatrix' || c.look === 'landscape' ? font.num : font.semibold, fontVariant: ['tabular-nums'] },
     row16: { color: c.ink, fontSize: 16, fontFamily: font.regular },
     body: { color: c.ink, fontSize: 15, fontFamily: font.regular },
     body2: { color: c.ink2, fontSize: 15, fontFamily: font.regular },
     label: { color: c.muted, fontSize: 13, fontFamily: font.regular },
     num: { fontVariant: ['tabular-nums'] },
     error: { color: c.danger, fontSize: 13, fontFamily: font.regular },
-    card: { backgroundColor: c.surface, borderRadius: c.look === 'dotmatrix' ? 24 : 16, padding: 18, gap: 12, ...(c.look === 'dotmatrix' ? { borderWidth: 1, borderColor: c.line } : null) },
+    card: { backgroundColor: c.surface, borderRadius: c.look === 'dotmatrix' ? 24 : c.look === 'landscape' ? 22 : 16, padding: 18, gap: 12, ...(c.look === 'dotmatrix' ? { borderWidth: 1, borderColor: c.line } : null) },
     input: {
       backgroundColor: c.surface2, color: c.ink, borderColor: c.lineSoft, borderWidth: 1, borderRadius: 12, minWidth: 0,
       paddingHorizontal: 14, minHeight: 48, fontSize: 16, fontFamily: font.regular, fontVariant: ['tabular-nums'],
     },
-    primary: { backgroundColor: accent.fill, borderRadius: c.look === 'dotmatrix' ? 999 : 14, minHeight: 52, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+    primary: { backgroundColor: accent.fill, borderRadius: c.look === 'dotmatrix' || c.look === 'landscape' ? 999 : 14, minHeight: 52, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
     primaryText: { color: accent.on, fontFamily: font.bold, fontSize: 16 },
-    outline: { borderColor: c.line, borderWidth: 1, borderRadius: 14, minHeight: 48, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
+    outline: { borderColor: c.look === 'landscape' ? c.ink + '8C' : c.line, borderWidth: c.look === 'landscape' ? 1.5 : 1, borderRadius: c.look === 'landscape' ? 999 : 14, minHeight: 48, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
     outlineText: { color: c.ink, fontSize: 15, fontFamily: font.medium },
     chip: { backgroundColor: c.surface2, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
     chipText: { color: c.ink2, fontSize: 13, fontFamily: font.regular },
@@ -189,7 +202,9 @@ const makeStyles = (c: Palette, accent: Cat) =>
 export function useTheme(accentOf: Category = 'move') {
   const sys = useColorScheme() === 'dark' ? 'dark' : 'light';
   const p = usePrefs();
-  const scheme = p.look === 'amoled' ? 'dark' : p.theme === 'auto' ? sys : p.theme;
+  const phase = usePhase();
+  // Landscape takes its light or dark from the sky on screen, not from a setting.
+  const scheme = p.look === 'landscape' ? (isDarkPhase(phase) ? 'dark' : 'light') : p.look === 'amoled' ? 'dark' : p.theme === 'auto' ? sys : p.theme;
   return useMemo(() => {
     const c = paletteFor(scheme, p.accent, p.look);
     const accent = c.cat[accentOf];

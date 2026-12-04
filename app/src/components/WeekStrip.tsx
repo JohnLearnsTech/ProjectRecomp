@@ -42,8 +42,8 @@ export function WeekStrip() {
         return (
           <Pressable key={k} disabled={disabled} onPress={() => setDay(k)} accessibilityLabel={k} accessibilityState={{ selected: sel }}
             style={{ flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 14, backgroundColor: sel ? c.ink : 'transparent', opacity: disabled ? 0.35 : 1, minHeight: 60 }}>
-            <Text style={{ fontFamily: font.medium, fontSize: 12, color: sel ? c.paper : c.muted }}>{dayLetter(dt)}</Text>
-            <Text style={{ fontFamily: font.semibold, fontSize: 18, color: sel ? c.paper : k > maxDay ? c.muted : c.ink, fontVariant: ['tabular-nums'] }}>{dt.getUTCDate()}</Text>
+            <Text style={{ fontFamily: font.medium, fontSize: 12, color: sel ? c.sheet : c.muted }}>{dayLetter(dt)}</Text>
+            <Text style={{ fontFamily: font.semibold, fontSize: 18, color: sel ? c.sheet : k > maxDay ? c.muted : c.ink, fontVariant: ['tabular-nums'] }}>{dt.getUTCDate()}</Text>
             <View style={{ width: 6, height: 6, borderRadius: 3, marginTop: 3, backgroundColor: dotColor(dots[k]) }} />
           </Pressable>
         );

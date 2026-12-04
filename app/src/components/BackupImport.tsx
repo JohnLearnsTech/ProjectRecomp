@@ -55,7 +55,7 @@ export function BackupImport({ compact = false }: { compact?: boolean }) {
           <Text style={[s.body, { fontFamily: font.semibold, marginTop: 6 }]}>This replaces everything in this account with the backup.</Text>
           <View style={s.row}>
             <Pressable style={[s.primary, { flex: 1 }, busy && { opacity: 0.5 }]} onPress={go} disabled={busy}>
-              {busy ? <ActivityIndicator color={c.paper} /> : <Text style={s.primaryText}>Restore</Text>}
+              {busy ? <ActivityIndicator color={c.sheet} /> : <Text style={s.primaryText}>Restore</Text>}
             </Pressable>
             <Pressable style={[s.outline, { flex: 1 }]} onPress={() => setPicked(null)} disabled={busy}><Text style={s.outlineText}>Cancel</Text></Pressable>
           </View>
