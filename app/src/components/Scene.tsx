@@ -26,6 +26,8 @@ const ART: Record<Light, Record<'sky' | 'far' | 'mist' | 'mid' | 'near', number>
 };
 const SKY = skyJson as unknown as { stars: [number, number, number, number][]; lines: [string, [number, number][]][] };
 const AW = scenes.w, AH = scenes.h;
+/** How far each layer reaches past the screen's edges, so a tilt never shows a gap. */
+const OVER = 34;
 
 // ── Motion helpers ──
 let reduce = false;
@@ -51,16 +53,21 @@ function useTilt() {
   const x = useRef(new Animated.Value(0)).current, y = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (reduce) return;
-    let sub: { remove: () => void } | null = null, sx = 0, sy = 0;
+    let sub: { remove: () => void } | null = null, bx: number | null = null, by = 0, lx = 0, ly = 0;
+    const go = (v: Animated.Value, to: number) => Animated.timing(v, { toValue: to, duration: 160, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
     DeviceMotion.isAvailableAsync().then((ok) => {
       if (!ok) return;
-      DeviceMotion.setUpdateInterval(60);
+      DeviceMotion.setUpdateInterval(80);
       sub = DeviceMotion.addListener((m) => {
-        const r = m.rotation; if (!r) return;
-        // gamma: left-right tilt; beta: forward-back, measured from a natural ~50 degree hold.
-        const tx = Math.max(-1, Math.min(1, (r.gamma ?? 0) / 0.5)), ty = Math.max(-1, Math.min(1, ((r.beta ?? 0.9) - 0.9) / 0.5));
-        sx += (tx - sx) * 0.15; sy += (ty - sy) * 0.15;
-        x.setValue(sx); y.setValue(sy);
+        const r = m.rotation; if (!r || r.gamma == null || r.beta == null) return;
+        // Measured against how the phone is usually held: the rest position follows the hold slowly,
+        // so a tilt shows and then settles, whatever the angle or the platform's sign conventions.
+        if (bx == null) { bx = r.gamma; by = r.beta; }
+        bx += (r.gamma - bx) * 0.02; by += (r.beta - by) * 0.02;
+        const tx = Math.max(-1, Math.min(1, (r.gamma - bx) / 0.35)), ty = Math.max(-1, Math.min(1, (r.beta - by) / 0.35));
+        // Only move when it is visible; each move runs on the native thread.
+        if (Math.abs(tx - lx) > 0.02) { lx = tx; go(x, tx); }
+        if (Math.abs(ty - ly) > 0.02) { ly = ty; go(y, ty); }
       });
     }).catch(() => {});
     return () => sub?.remove();
@@ -109,7 +116,7 @@ function Layers({ light, W, H, tilt, now, habits, fullMoon }: { light: Light; W:
   }, [drift]);
   const shift = (k: number) => ({ transform: [{ translateX: Animated.multiply(tilt.x, -k) }, { translateY: Animated.multiply(tilt.y, -k * 0.6) }] });
   const img = (src: number, top: number, k: number, extra?: object) => (
-    <Animated.View style={[{ position: 'absolute', left: -12, top: at(top), width: W + 24, height: (1 - top) * artH }, shift(k), extra]}>
+    <Animated.View style={[{ position: 'absolute', left: -OVER, top: at(top), width: W + OVER * 2, height: (1 - top) * artH }, shift(k), extra]}>
       <Image source={src} style={{ width: '100%', height: '100%' }} resizeMode="stretch" fadeDuration={0} />
     </Animated.View>
   );
@@ -132,11 +139,11 @@ function Layers({ light, W, H, tilt, now, habits, fullMoon }: { light: Light; W:
   const lit = fullMoon ? 1 : m?.lit ?? 0;
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={[{ position: 'absolute', left: -12, top: -12, width: W + 24, height: H + 24 }, shift(3)]}>
+      <Animated.View style={[{ position: 'absolute', left: -OVER, top: -OVER, width: W + OVER * 2, height: H + OVER * 2 }, shift(5)]}>
         <Image source={ART[light].sky} style={{ width: '100%', height: '100%' }} resizeMode="stretch" fadeDuration={0} />
       </Animated.View>
       {sky && (
-        <Animated.View style={[StyleSheet.absoluteFill, shift(5)]}>
+        <Animated.View style={[StyleSheet.absoluteFill, shift(9)]}>
           <Svg width={W} height={H}>
             <G stroke="#C9D3F2" strokeOpacity={0.055} strokeWidth={0.6} fill="none">{sky.lines.map((pts, i) => <Polyline key={i} points={pts} />)}</G>
             {m?.ok && (
@@ -161,12 +168,12 @@ function Layers({ light, W, H, tilt, now, habits, fullMoon }: { light: Light; W:
           ))}
         </Animated.View>
       )}
-      {img(ART[light].far, L.far, 6)}
-      {img(ART[light].mist, L.mist, 7, { transform: [{ translateX: Animated.add(Animated.multiply(drift, 30), Animated.multiply(tilt.x, -7)) }] })}
-      {img(ART[light].mid, L.mid, 9)}
-      {img(ART[light].near, L.near, 13)}
+      {img(ART[light].far, L.far, 11)}
+      {img(ART[light].mist, L.mist, 7, { transform: [{ translateX: Animated.add(Animated.multiply(drift, 30), Animated.multiply(tilt.x, -14)) }, { translateY: Animated.multiply(tilt.y, -8) }] })}
+      {img(ART[light].mid, L.mid, 18)}
+      {img(ART[light].near, L.near, 28)}
       {(light === 'dawn' || light === 'day') && habits.length > 0 && (
-        <Animated.View style={[StyleSheet.absoluteFill, shift(13)]}>
+        <Animated.View style={[StyleSheet.absoluteFill, shift(28)]}>
           <Svg width={W} height={H}>
             {habits.slice(0, 6).map((f, i) => {
               const x = W * (0.12 + i * (0.76 / Math.max(1, habits.slice(0, 6).length - 1 || 1))), y = at(L.near) + 30, top = y - 30;

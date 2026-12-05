@@ -125,7 +125,7 @@ export default function Session() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.paper }}>
-      <SceneHost phase={'sunrise'} />
+      <SceneHost />
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8 }}>
         <Pressable onPress={() => router.back()} accessibilityLabel="Minimise, the session keeps running" hitSlop={6}
           style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>

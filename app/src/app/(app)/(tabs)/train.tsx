@@ -1,7 +1,4 @@
 import { router } from 'expo-router';
-import { useFocusEffect } from 'expo-router';
-import { useCallback as useCb } from 'react';
-import { setSceneOverride } from '../../../lib/scene';
 import { useEffect, useState } from 'react';
 import { ExerciseGuide, ExerciseThumb, prefetchExercises } from '../../../components/ExerciseGuide';
 import { Linking, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
@@ -32,7 +29,6 @@ const POST_FOOT = 'If your torso blocks the fold, shorten the range and hold lon
 
 export default function Train() {
   // Training gets a sunrise over the mountains while this tab is in front.
-  useFocusEffect(useCb(() => { setSceneOverride('sunrise'); return () => setSceneOverride(null); }, []));
   const T = useTraining();
   const { engine, day, maxDay, P, list, today, entries, bands, log, trainTick } = T;
   const { c, s } = useTheme('train');
