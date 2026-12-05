@@ -211,3 +211,9 @@ export function useTheme(accentOf: Category = 'move') {
     return { c, accent, s: makeStyles(c, accent), dark: scheme === 'dark' };
   }, [scheme, accentOf, p.accent, p.look]);
 }
+
+/** A panel of frosted glass for words and numbers that sit straight on the Landscape sky: the
+ *  same translucent fill and hairline edge as its cards, so the stars stay behind, not among them. */
+export const glass = (c: { surface: string; lineSoft: string }) => ({
+  backgroundColor: c.surface, borderRadius: 22, borderWidth: 1, borderColor: c.lineSoft, paddingVertical: 16, paddingHorizontal: 18,
+});

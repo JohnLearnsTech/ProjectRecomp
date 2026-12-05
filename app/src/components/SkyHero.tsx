@@ -9,7 +9,7 @@ import { useDays } from '../lib/days';
 import { useGame } from '../lib/game';
 import { useRecomp } from '../lib/recomp';
 import { seeded } from '../lib/scene';
-import { font, useTheme } from '../lib/theme';
+import { font, glass, useTheme } from '../lib/theme';
 
 const sparkle = (x: number, y: number, s: number) =>
   `M${x} ${y - s}L${x + s * 0.25} ${y - s * 0.25}L${x + s} ${y}L${x + s * 0.25} ${y + s * 0.25}L${x} ${y + s}L${x - s * 0.25} ${y + s * 0.25}L${x - s} ${y}L${x - s * 0.25} ${y - s * 0.25}Z`;
@@ -85,7 +85,7 @@ export function SkyHero() {
           </G>
         ))}
       </Svg>
-      <View style={{ flexDirection: 'row' }}>
+      <View style={[glass(c), { flexDirection: 'row', gap: 10 }]}>
         <View style={{ flex: 1 }}><Text style={num}>{g.totalWon}</Text><Text style={lab}>days won · {g.level.name}</Text></View>
         <View style={{ flex: 1 }}><Text style={num}>{g.streak}</Text><Text style={lab}>in a row now</Text></View>
         <View style={{ flex: 1 }}><Text style={num}>{pct}<Text style={{ fontSize: 18 }}>%</Text></Text><Text style={lab}>of the way to {engine.G.name || 'the goal'}</Text></View>

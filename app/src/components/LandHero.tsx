@@ -9,7 +9,7 @@ import { useDays } from '../lib/days';
 import { useGame } from '../lib/game';
 import { useRecomp } from '../lib/recomp';
 import { routinesChanged, setRoutineLog, useRoutines } from '../lib/routines';
-import { font, useTheme } from '../lib/theme';
+import { font, glass, useTheme } from '../lib/theme';
 
 const n = (x: number) => Math.round(x).toLocaleString('en-IN');
 
@@ -38,13 +38,15 @@ export function LandHero() {
         <Text style={{ fontFamily: font.medium, fontSize: 34, lineHeight: 39, letterSpacing: -0.9, color: c.ink }} accessibilityRole="header">{headline}</Text>
         {!!lead && <Text style={{ fontFamily: font.regular, fontSize: 15.5, lineHeight: 23, color: c.ink2 }}>{lead}</Text>}
       </View>
+      {(P.inRange || next) && <View style={[glass(c), { gap: 16 }]}>
       {P.inRange && (
-        <View style={{ flexDirection: 'row' }}>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}><Text style={big}>{n(Math.abs(kLeft))}</Text><Text style={small}>{kLeft >= 0 ? 'kcal left' : 'kcal over'}</Text></View>
           <View style={{ flex: 1 }}><Text style={big}>{pLeft}<Text style={{ fontSize: 18 }}> g</Text></Text><Text style={small}>protein to go</Text></View>
           <View style={{ flex: 1 }}><Text style={big}>{steps >= 10000 ? (steps / 1000).toFixed(1) : n(steps)}{steps >= 10000 ? <Text style={{ fontSize: 18 }}>k</Text> : null}</Text><Text style={small}>of {n(P.steps)} steps</Text></View>
         </View>
       )}
+      {P.inRange && next && <View style={{ height: 1, backgroundColor: c.lineSoft }} />}
       {next && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Pressable onPress={() => setRoutineLog(next.r.id, maxDay, next.slot, { done: true, steps: next.r.steps.map((_, i) => i) }).then(routinesChanged).catch(() => {})}
@@ -58,6 +60,7 @@ export function LandHero() {
           </View>
         </View>
       )}
+      </View>}
     </View>
   );
 }
