@@ -1,7 +1,7 @@
 // Habit timers and Pomodoro, kept on the device like r19's goa:timers, goa:pomo and goa:tmode
 // (05-business-logic §6.3, §6.4). One timer runs at a time; a timer belongs to the day it was
 // started on and its time goes back to that day when stopped, even after midnight.
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { localKey } from '../domain/dates';
 
 export type Seg = { s: number; e: number };
@@ -21,12 +21,6 @@ const emit = () => { version++; write('goa:timers', timers); write('goa:pomo', p
 export function useTimerStore() {
   useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => version);
   return { timers, pomo, clockMode };
-}
-/** Re-render every second while anything is counting. */
-export function useNow(active: boolean) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { if (!active) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [active]);
-  return now;
 }
 
 /** The live timers, for the home screen widget (which reads and writes the same store). */

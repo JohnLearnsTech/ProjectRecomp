@@ -33,10 +33,34 @@ const OVER = 34;
 let reduce = false;
 AccessibilityInfo.isReduceMotionEnabled().then((v) => { reduce = v; }).catch(() => {});
 
-function Breathe({ ms, delay, lo = 0.3, children }: { ms: number; delay: number; lo?: number; children: React.ReactNode }) {
-  const v = useRef(new Animated.Value(lo)).current;
+// A screen pushed over the tabs (a workout, Me) brings its own sky, and the one underneath is
+// hidden. Only the top-most sky moves: the one below stops its animations and the tilt sensor,
+// so the phone isn't drawing two skies every frame.
+const stage: object[] = [];
+const stageSubs = new Set<() => void>();
+const restage = () => stageSubs.forEach((f) => f());
+function useStage() {
+  const id = useRef({}).current;
+  useEffect(() => { stage.push(id); restage(); return () => { stage.splice(stage.indexOf(id), 1); restage(); }; }, [id]);
+  return id;
+}
+/** Runs start() while this scene is the top one, and its cleanup when it stops being so. */
+function useWhileOnTop(id: object, start: () => (() => void) | void, deps: unknown[]) {
   useEffect(() => {
-    if (reduce) { v.setValue(0.8); return; }
+    if (reduce) return;
+    let stop: (() => void) | void | null = null, on = false;
+    const check = () => {
+      const top = stage[stage.length - 1] === id;
+      if (top && !on) { on = true; stop = start(); } else if (!top && on) { on = false; stop?.(); stop = null; }
+    };
+    stageSubs.add(check); check();
+    return () => { stageSubs.delete(check); if (on) stop?.(); };
+  }, [id, ...deps]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+function Breathe({ stageId, ms, delay, lo = 0.3, children }: { stageId: object; ms: number; delay: number; lo?: number; children: React.ReactNode }) {
+  const v = useRef(new Animated.Value(reduce ? 0.8 : lo)).current;
+  useWhileOnTop(stageId, () => {
     const loop = Animated.loop(Animated.sequence([
       Animated.delay(delay),
       Animated.timing(v, { toValue: 1, duration: ms / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -45,18 +69,19 @@ function Breathe({ ms, delay, lo = 0.3, children }: { ms: number; delay: number;
     loop.start();
     return () => loop.stop();
   }, [v, ms, delay, lo]);
-  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: v }]}>{children}</Animated.View>;
+  // The drawing is cached as a GPU texture, so a change of opacity is cheap: without it Android
+  // redraws the whole full-screen layer off-screen on every frame of the fade.
+  return <Animated.View pointerEvents="none" renderToHardwareTextureAndroid style={[StyleSheet.absoluteFill, { opacity: v }]}>{children}</Animated.View>;
 }
 
 /** The phone's tilt, smoothed, as two values from -1 to 1. Off when reduce-motion is on. */
-function useTilt() {
+function useTilt(stageId: object) {
   const x = useRef(new Animated.Value(0)).current, y = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduce) return;
-    let sub: { remove: () => void } | null = null, bx: number | null = null, by = 0, lx = 0, ly = 0;
+  useWhileOnTop(stageId, () => {
+    let alive = true, sub: { remove: () => void } | null = null, bx: number | null = null, by = 0, lx = 0, ly = 0;
     const go = (v: Animated.Value, to: number) => Animated.timing(v, { toValue: to, duration: 160, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
     DeviceMotion.isAvailableAsync().then((ok) => {
-      if (!ok) return;
+      if (!ok || !alive) return;
       DeviceMotion.setUpdateInterval(80);
       sub = DeviceMotion.addListener((m) => {
         const r = m.rotation; if (!r || r.gamma == null || r.beta == null) return;
@@ -70,7 +95,7 @@ function useTilt() {
         if (Math.abs(ty - ly) > 0.02) { ly = ty; go(y, ty); }
       });
     }).catch(() => {});
-    return () => sub?.remove();
+    return () => { alive = false; sub?.remove(); };
   }, [x, y]);
   return { x, y };
 }
@@ -98,15 +123,14 @@ const tint = (bv: number) => (bv < 0 ? '#DCE6FF' : bv < 0.5 ? '#F4F6FF' : bv < 1
 
 export type SceneProps = { phase: Phase; habits?: { met: boolean }[]; fullMoon?: boolean; quiet?: { w: number; h: number } };
 
-function Layers({ light, W, H, tilt, now, habits, fullMoon }: { light: Light; W: number; H: number; tilt: ReturnType<typeof useTilt>; now: Date; habits: { met: boolean }[]; fullMoon: boolean }) {
+function Layers({ stageId, light, W, H, tilt, now, habits, fullMoon }: { stageId: object; light: Light; W: number; H: number; tilt: ReturnType<typeof useTilt>; now: Date; habits: { met: boolean }[]; fullMoon: boolean }) {
   const scale = W / AW, artH = AH * scale, horizonY = H - (1 - scenes.horizon) * artH;
   const at = (top: number) => H - (1 - top) * artH;
   const L = scenes.layers[light] as Record<string, number>;
   const dark = light === 'night' || light === 'train' || light === 'dusk';
   const sky = useMemo(() => (dark ? project(now, W, horizonY) : null), [dark, now, W, horizonY]);
   const drift = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduce) return;
+  useWhileOnTop(stageId, () => {
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(drift, { toValue: 1, duration: 90000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       Animated.timing(drift, { toValue: 0, duration: 90000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -157,7 +181,7 @@ function Layers({ light, W, H, tilt, now, habits, fullMoon }: { light: Light; W:
           </Svg>
           <Svg width={W} height={H} style={StyleSheet.absoluteFill}>{dust.map((s, i) => <Circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#DDE3F5" opacity={s.o} />)}</Svg>
           {groups.map((grp, gi) => (
-            <Breathe key={gi} ms={[7000, 9000, 6000][gi]} delay={[0, 2400, 4200][gi]} lo={0.45}>
+            <Breathe key={gi} stageId={stageId} ms={[7000, 9000, 6000][gi]} delay={[0, 2400, 4200][gi]} lo={0.45}>
               <Svg width={W} height={H}>{grp.map((s, i) => (
                 <G key={i} opacity={quiet(s.x, s.y) * Math.min(1, 1.25 - s.mag * 0.15)}>
                   {s.mag < 1.6 && <Circle cx={s.x} cy={s.y} r={s.r * 3.2} fill={tint(s.bv)} opacity={0.12} />}
@@ -189,7 +213,7 @@ function Layers({ light, W, H, tilt, now, habits, fullMoon }: { light: Light; W:
         </Animated.View>
       )}
       {dark && habits.some((h) => h.met) && (
-        <Breathe ms={8000} delay={1000} lo={0.1}>
+        <Breathe stageId={stageId} ms={8000} delay={1000} lo={0.1}>
           <Svg width={W} height={H}>{habits.filter((h) => h.met).slice(0, 8).map((_, i) => <Circle key={i} cx={W * (0.12 + 0.1 * i)} cy={at(L.mid) + 12 + (i % 3) * 10} r={1.7} fill="#F6E7A8" />)}</Svg>
         </Breathe>
       )}
@@ -199,7 +223,8 @@ function Layers({ light, W, H, tilt, now, habits, fullMoon }: { light: Light; W:
 
 function SceneImpl({ phase, habits = [], fullMoon = false }: SceneProps) {
   const { width: W, height: H } = useWindowDimensions();
-  const tilt = useTilt();
+  const stageId = useStage();
+  const tilt = useTilt(stageId);
   const light = lightOf(phase);
   // The real sky moves slowly; redraw it every ten minutes.
   const [now, setNow] = useState(() => new Date());
@@ -214,9 +239,9 @@ function SceneImpl({ phase, habits = [], fullMoon = false }: SceneProps) {
   }, [light, fade]);
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#03060F' }]}>
-      {prev && <Layers light={prev} W={W} H={H} tilt={tilt} now={now} habits={habits} fullMoon={fullMoon} />}
+      {prev && <Layers stageId={stageId} light={prev} W={W} H={H} tilt={tilt} now={now} habits={habits} fullMoon={fullMoon} />}
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
-        <Layers light={light} W={W} H={H} tilt={tilt} now={now} habits={habits} fullMoon={fullMoon} />
+        <Layers stageId={stageId} light={light} W={W} H={H} tilt={tilt} now={now} habits={habits} fullMoon={fullMoon} />
       </Animated.View>
     </View>
   );

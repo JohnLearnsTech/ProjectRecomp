@@ -15,7 +15,9 @@ export default function TabsLayout() {
   return (
     <View style={{ flex: 1 }}>
     <SceneHost />
-    <Tabs tabBar={(p) => <BottomBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.paper } }}>
+    {/* Hidden tabs are frozen: a change to the log re-renders only the tab on screen, and the
+        others catch up when you return to them. */}
+    <Tabs tabBar={(p) => <BottomBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.paper }, freezeOnBlur: true }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="food" />
       <Tabs.Screen name="routines" />

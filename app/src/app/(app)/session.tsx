@@ -14,6 +14,7 @@ import { useTraining } from '../../lib/useTraining';
 import { loadRestLen, loadWo, saveRestLen, saveWo, woElapsed, type Wo } from '../../lib/workout';
 import { font, useTheme } from '../../lib/theme';
 import { Icon } from '../../components/Icon';
+import { Live } from '../../components/Live';
 import mobPreJson from '../../domain/data/mobPre.json';
 
 const WARM = (mobPreJson as string[]).map((x) => x.split('|'));
@@ -34,7 +35,6 @@ export default function Session() {
   const [sel, setSel] = useState<number | null>(null);
   const [extra, setExtra] = useState<Record<string, number>>({});
   const [restLen, setRestLen] = useState(loadRestLen());
-  const [now, setNow] = useState(Date.now());
   const [cueOpen, setCueOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,10 +52,11 @@ export default function Session() {
     setWo({ day, session: P.session, start: Date.now(), idx: first < 0 ? 0 : first, short });
   }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // 250 ms tick for the clock and rest; buzz once when the rest runs out.
+  // Buzz once when the rest runs out. This only watches; the clock and the rest countdown redraw
+  // themselves (Live), so the screen itself never re-renders on a timer.
   useEffect(() => {
     const t = setInterval(() => {
-      const n = Date.now(); setNow(n);
+      const n = Date.now();
       if (rest.end && !rest.alerted && n >= rest.end) { rest.alerted = true; Vibration.vibrate([0, 180, 90, 180]); }
       if (rest.end && n - rest.end > 60000) rest.end = 0;
     }, 250);
@@ -132,7 +133,6 @@ export default function Session() {
   };
 
   if (!wo || !loaded) return <View style={{ flex: 1, backgroundColor: c.paper }} />;
-  const remain = rest.end ? rest.end - now : 0;
   const name = engine.NAMES[P.session!] || 'Session';
 
   return (
@@ -145,7 +145,7 @@ export default function Session() {
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={[s.section, { fontFamily: font.bold }]}>{name}</Text>
-          <Text style={[s.body2, s.num]}>{fmtDur(woElapsed(wo, now))}{wo.short ? '  ·  10-minute version' : ''}</Text>
+          <Live on={!wo.pausedAt && !summary}>{(now) => <Text style={[s.body2, s.num]}>{fmtDur(woElapsed(wo, now))}{wo.short ? '  ·  10-minute version' : ''}</Text>}</Live>
         </View>
         {!summary && (
           <Pressable onPress={pause} accessibilityRole="button" accessibilityLabel="Pause the workout" hitSlop={6}
@@ -207,7 +207,9 @@ export default function Session() {
               </Pressable>
             </View>
 
-            {rest.end > 0 && remain > -60000 && (
+            <Live every={250}>{(now) => {
+              const remain = rest.end ? rest.end - now : 0;
+              return rest.end > 0 && remain > -60000 ? (
               <View style={{ backgroundColor: remain > 0 ? c.surface : c.cat.train.soft, borderRadius: 16, padding: 16, gap: 10 }}>
                 <Text style={s.label}>{remain > 0 ? 'Rest' : 'Rest over. Next set.'}</Text>
                 <Text style={{ fontFamily: font.displayHeavy, fontSize: 44, color: c.ink, fontVariant: ['tabular-nums'] }}>{remain > 0 ? fmtDur(remain + 999) : '0:00'}</Text>
@@ -217,11 +219,12 @@ export default function Session() {
                       setRestLen(sx); saveRestLen(sx); if (rest.end > Date.now()) rest.end = Date.now() + sx * 1000;
                     }} />
                   ))}
-                  <Pill label="+15 s" onPress={() => { rest.end = Math.max(rest.end, Date.now()) + 15000; rest.alerted = false; setNow(Date.now()); }} />
-                  <Pill label="Skip" onPress={() => { rest.end = 0; setNow(Date.now()); }} />
+                  <Pill label="+15 s" onPress={() => { rest.end = Math.max(rest.end, Date.now()) + 15000; rest.alerted = false; }} />
+                  <Pill label="Skip" onPress={() => { rest.end = 0; }} />
                 </View>
               </View>
-            )}
+              ) : null;
+            }}</Live>
 
             <View style={[s.card, { gap: 12 }]}>
               {allIn ? (
@@ -262,7 +265,7 @@ export default function Session() {
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.look === 'landscape' ? '#03060FE6' : c.paper + 'F2', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 10 }}
           accessibilityViewIsModal>
           <Text style={{ fontFamily: font.displayItalic, fontSize: 40, color: c.ink }} accessibilityRole="header">Paused</Text>
-          <Text style={{ fontFamily: font.num, fontSize: 56, color: c.ink, fontVariant: ['tabular-nums'] }}>{fmtDur(woElapsed(wo, now))}</Text>
+          <Text style={{ fontFamily: font.num, fontSize: 56, color: c.ink, fontVariant: ['tabular-nums'] }}>{fmtDur(woElapsed(wo))}</Text>
           <Text style={[s.body2, { textAlign: 'center' }]}>
             {name}{R ? ` · ${R.name}` : ''}{wo.restLeft ? `\nRest left when you come back: ${fmtDur(wo.restLeft + 999)}` : ''}
           </Text>
@@ -303,7 +306,7 @@ export default function Session() {
           </View>
         )}
         <View style={[s.card, { flexDirection: 'row', justifyContent: 'space-between' }]}>
-          {[['Time', fmtDur(woElapsed(wo!, now))], ['Sets', String(sets)], ['Exercises', `${exN}/${L.length}`]].map(([k, val]) => (
+          {[['Time', fmtDur(woElapsed(wo!))], ['Sets', String(sets)], ['Exercises', `${exN}/${L.length}`]].map(([k, val]) => (
             <View key={k}><Text style={s.label}>{k}</Text><Text style={s.stat}>{val}</Text></View>
           ))}
         </View>

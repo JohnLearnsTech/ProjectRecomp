@@ -5,7 +5,8 @@ import { Pressable, Text, View } from 'react-native';
 import { habitMet } from '../domain/days';
 import { clock12 } from '../domain/routines';
 import { useDays } from '../lib/days';
-import { allTimers, timerMs, useNow, useTimerStore } from '../lib/habitTimers';
+import { allTimers, timerMs, useTimerStore } from '../lib/habitTimers';
+import { Live } from './Live';
 import { useRecomp } from '../lib/recomp';
 import { useRoutines } from '../lib/routines';
 import { font, useTheme } from '../lib/theme';
@@ -17,7 +18,6 @@ export function RoutinesGlance() {
   const { c, s } = useTheme('habit');
   const R = useRoutines();
   const { timers } = useTimerStore();
-  useNow(Object.values(timers).some((x) => x?.running));
   if (!loaded || day !== maxDay) return null;
   const met = habits.filter((h) => { const v = D.habitVal(maxDay, h.id); return v != null && habitMet(h, v); }).length;
   const due = R.today, done = due.filter((x) => x.done).length, late = due.filter((x) => x.late);
@@ -40,7 +40,7 @@ export function RoutinesGlance() {
         {Array.from({ length: Math.min(total, 24) }, (_, i) => <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < all ? c.cat.habit.fill : c.lineSoft }} />)}
       </View>
       <View style={{ gap: 4 }}>
-        {tid && <Text style={[s.body, { fontFamily: font.semibold, color: c.cat.habit.ink }]}>● {habits.find((h) => h.id === tid)?.name ?? 'Timer'} running · {fmtDur(timerMs(tid))}</Text>}
+        {tid && <Live>{() => <Text style={[s.body, { fontFamily: font.semibold, color: c.cat.habit.ink }]}>● {habits.find((h) => h.id === tid)?.name ?? 'Timer'} running · {fmtDur(timerMs(tid))}</Text>}</Live>}
         {late.length > 0 && <Text style={[s.body, { color: c.warn, fontFamily: font.semibold }]}>Overdue: {late.map((x) => x.r.name + (x.time ? ` (${clock12(x.time)})` : '')).join(', ')}</Text>}
         {next && <Text style={s.body2}>Next: <Text style={{ fontFamily: font.semibold, color: c.ink }}>{next.r.name}</Text> at {clock12(next.time!)}</Text>}
         {habits.length > 0 && <Text style={s.body2}>Habits {met} of {habits.length}{due.length ? ` · routines ${done} of ${due.length}` : ''}</Text>}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Modal, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
@@ -9,7 +9,7 @@ import * as db from '../lib/db';
 import { useDays } from '../lib/days';
 import {
   cancelTimer, pauseTimer, pomoBlocksToday, pomoPause, pomoRemain, pomoReset, pomoSettings, pomoStart, pomoStop, pomoTick, startTimer,
-  timerMs, toggleClockMode, useNow, useTimerStore,
+  timerMs, toggleClockMode, useTimerStore,
   allTimers,
 } from '../lib/habitTimers';
 import { deleteSession, logFocus, pomoTarget, resetDay, setValue, setValue as setValueH, stopAndLog } from '../lib/habits';
@@ -21,6 +21,7 @@ import { router } from 'expo-router';
 import { useRecomp } from '../lib/recomp';
 import { font, useTheme, type Cat } from '../lib/theme';
 import { Icon } from './Icon';
+import { Live } from './Live';
 import { range, Wheel } from './Wheel';
 import { useInfo } from './ui';
 
@@ -31,7 +32,6 @@ export function Habits({ openId, stopId, onOpened }: { openId?: string | null; s
   const { c, s } = useTheme('habit');
   const { timers, pomo, clockMode } = useTimerStore();
   const running = Object.keys(timers).find((id) => timers[id]?.running && habits.some((h) => h.id === id)) ?? null;
-  const now = useNow(!!running || Object.keys(timers).length > 0 || pomo.running);
   const [sheet, setSheet] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [showPomo, setShowPomo] = useState(false);
@@ -51,16 +51,23 @@ export function Habits({ openId, stopId, onOpened }: { openId?: string | null; s
   const valOn = (k: string, id: string) => D.habitVal(k, id);
   const run = (p: Promise<unknown>) => p.then(touch).catch((e) => setErr((e as Error).message));
 
-  // Pomodoro: log each finished focus block.
+  // Pomodoro: log each finished focus block. A watcher, not a re-render: the clocks below redraw
+  // themselves (Live), so the habit list isn't rebuilt every second while a timer runs.
+  const latest = useRef({ habits, run, valOn }); latest.current = { habits, run, valOn };
   useEffect(() => {
     if (!pomo.running) return;
-    const min = pomoTick();
-    if (min > 0) {
-      Vibration.vibrate([0, 200, 100, 200]);
-      const t = pomoTarget(habits, pomo.targetId);
-      if (t) run(logFocus(t, min, (k) => valOn(k, t.id)));
-    }
-  }, [now]); // eslint-disable-line react-hooks/exhaustive-deps
+    const tick = () => {
+      const min = pomoTick();
+      if (min > 0) {
+        Vibration.vibrate([0, 200, 100, 200]);
+        const { habits: hs, run: go, valOn: val } = latest.current, t = pomoTarget(hs, pomo.targetId);
+        if (t) go(logFocus(t, min, (k) => val(k, t.id)));
+      }
+    };
+    tick();
+    const iv = setInterval(tick, 1000);
+    return () => clearInterval(iv);
+  }, [pomo.running]);
 
   // A walk that ends on a lift day not yet trained: offer the 10-minute session now, and ask
   // once more in 20 minutes for when the walk leaves you too tired to go straight in.
@@ -124,7 +131,7 @@ export function Habits({ openId, stopId, onOpened }: { openId?: string | null; s
             </Pressable>
           </View>
           <View>
-            <Text style={{ fontFamily: font.num, fontSize: 48, color: pomo.phase === 'break' ? c.warn : c.ink, fontVariant: ['tabular-nums'], letterSpacing: -1 }}>{fmtDur(pomoRemain(now))}</Text>
+            <Live on={pomo.running}>{() => <Text style={{ fontFamily: font.num, fontSize: 48, color: pomo.phase === 'break' ? c.warn : c.ink, fontVariant: ['tabular-nums'], letterSpacing: -1 }}>{fmtDur(pomoRemain())}</Text>}</Live>
             <Text style={[s.label, { fontSize: 12 }]}>{pomo.phase === 'break' ? 'Break' : pomo.phase === 'work' ? 'Focus' : 'Focus timer'}</Text>
           </View>
           <Text style={s.label}>{[pomo.running ? (pomo.phase === 'break' ? 'break running' : 'focus running') : pomo.phase === 'idle' ? 'ready' : 'paused', target ? 'logs to ' + target.name : null].filter(Boolean).join(' · ')}</Text>
@@ -157,8 +164,7 @@ export function Habits({ openId, stopId, onOpened }: { openId?: string | null; s
         const ratio = h.goal > 0 ? v0 / h.goal : v0 > 0 ? 1 : 0;
         const tc = tint(h);
         const ringCol = h.type === 'build' ? tc.fill : ratio > 1 ? c.danger : ratio >= 0.75 ? c.warn : tc.fill;
-        const ms = timerMs(h.id, now);
-        const left = h.goal * unitMs(h.unit) - (valOn(t?.day ?? day, h.id) ?? 0) * unitMs(h.unit) - ms;
+        const ms = timerMs(h.id);
         const down = clockMode[h.id] === 'down';
         if (h.id === running && t) {
           return (
@@ -171,8 +177,13 @@ export function Habits({ openId, stopId, onOpened }: { openId?: string | null; s
                 </Pressable>
               </View>
               <Pressable onPress={() => toggleClockMode(h.id)} accessibilityLabel="Switch between session time and time left">
-                <Text style={{ fontFamily: font.bold, fontSize: 52, color: c.ink, fontVariant: ['tabular-nums'] }}>{down ? fmtDur(Math.abs(left)) : fmtDur(ms)}</Text>
-                <Text style={s.label}>{down ? (left >= 0 ? (h.type === 'limit' ? 'left under cap' : 'left to goal') : (h.type === 'limit' ? 'over the cap' : 'past the goal')) : 'this session'} · {fq(v0)}{isHr ? ' h' : ' ' + h.unit} logged · goal {trimNum(h.goal)}{isHr ? ' h' : ' ' + h.unit} · tap to switch</Text>
+                <Live>{(now) => {
+                  const ms = timerMs(h.id, now), left = h.goal * unitMs(h.unit) - (valOn(t.day, h.id) ?? 0) * unitMs(h.unit) - ms;
+                  return <>
+                    <Text style={{ fontFamily: font.bold, fontSize: 52, color: c.ink, fontVariant: ['tabular-nums'] }}>{down ? fmtDur(Math.abs(left)) : fmtDur(ms)}</Text>
+                    <Text style={s.label}>{down ? (left >= 0 ? (h.type === 'limit' ? 'left under cap' : 'left to goal') : (h.type === 'limit' ? 'over the cap' : 'past the goal')) : 'this session'} · {fq(v0)}{isHr ? ' h' : ' ' + h.unit} logged · goal {trimNum(h.goal)}{isHr ? ' h' : ' ' + h.unit} · tap to switch</Text>
+                  </>;
+                }}</Live>
               </Pressable>
               <View style={s.row}>
                 <Pressable style={[s.outline, { flex: 1, backgroundColor: c.surface, flexDirection: 'row', gap: 6 }]} onPress={() => pauseTimer(h.id)}><Icon name="pause" size={15} color={c.ink} /><Text style={s.outlineText}>Pause</Text></Pressable>
@@ -234,7 +245,7 @@ export function Habits({ openId, stopId, onOpened }: { openId?: string | null; s
           tint={c.cat.move} valOn={valOn} steps={entries[day]?.steps ?? null} strength={D.habitStrength(sheetHabit)} longest={D.habitLongest(sheetHabit)} pct={D.habitPct(sheetHabit)}
           todayI={D.todayI} START={D.series()[0]?.k} />
       )}
-      {focus && (() => {
+      {focus && <Live on={focus === 'pomo' ? pomo.running : !!timers[focus.id]?.running}>{(now) => {
         if (focus === 'pomo') {
           const isBreak = pomo.phase === 'break', total = (isBreak ? pomo.breakMin : pomo.workMin) * 60000, rem = pomoRemain(now);
           return <FocusView name={isBreak ? 'Break' : 'Focus'} clock={fmtDur(rem)} warn={isBreak}
@@ -254,7 +265,7 @@ export function Habits({ openId, stopId, onOpened }: { openId?: string | null; s
           meta={`${isHr ? fmtHours(v0) : Math.round(v0) + ' min'} logged today · goal ${trimNum(h.goal)}${h.unit ? ' ' + h.unit : ''} · screen stays awake`}
           ratio={r0} warn={h.type === 'limit' && r0 >= 1} running={t.running} playLabel="Resume" onSwitch={() => toggleClockMode(h.id)}
           onPause={() => (t.running ? pauseTimer(h.id) : startTimer(h.id, t.day))} onStop={() => { setFocus(null); stop(h); }} onClose={() => setFocus(null)} />;
-      })()}
+      }}</Live>}
       {walkAsk && (
         <WalkSteps ask={walkAsk} current={entries[walkAsk.day]?.steps ?? 0} onClose={() => setWalkAsk(null)}
           onAdd={(n) => { const a = walkAsk; setWalkAsk(null); run(db.saveDayFields(a.day, { steps: (entries[a.day]?.steps ?? 0) + n })); }} />
