@@ -3,7 +3,7 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { makeDays, normUnit, type DayEntry, type Entries, type HabitDef } from './domain/days.ts';
 import { addDays, d, key } from './domain/dates.ts';
-import { buildFoodIndex, cacheKeyOf, fromEntry, isDish, matchFood, parseGrams, parseItem, portionOf, scaleEst, splitFoodInput, type CacheRec } from './domain/food.ts';
+import { buildFoodIndex, cacheKeyOf, isDish, parseGrams, parseItem, tableMatch, portionOf, scaleEst, splitFoodInput, type CacheRec } from './domain/food.ts';
 import { makeEngine, normPlan, provisionalGoal } from './domain/plan.ts';
 import { defaultBands } from './domain/training.ts';
 import type { FoodDef, Goal, Profile } from './domain/types.ts';
@@ -119,9 +119,8 @@ export async function logFoodText(sb: DB, ctx: Ctx, date: string, raw: string, t
   const parts = splitFoodInput(raw.trim());
   const rows: Record<string, unknown>[] = new Array(parts.length); const unknown: number[] = [];
   parts.forEach((p, i) => {
-    const it = parseItem(p), f = matchFood(it.name, ctx.foodIndex);
-    if (!f) { unknown.push(i); return; }
-    const r = fromEntry(it, f);
+    const r = tableMatch(p, ctx.foodIndex);
+    if (!r) { unknown.push(i); return; }
     rows[i] = { label: r.label, raw_text: p, grams: round1(r.grams), kcal: round1(r.kcal), protein_g: round1(r.p), carbs_g: round1(r.c), fat_g: round1(r.f), fiber_g: round1(r.fib), source: 'table', cache_key: cacheKeyOf(p) };
   });
   const keys = [...new Set(unknown.filter((i) => !isDish(parts[i])).map((i) => cacheKeyOf(parts[i])).filter((k): k is string => !!k))];

@@ -1,6 +1,6 @@
 // Food logging on top of the r19 pipeline (domain/food.ts) and the database (db.ts).
 import {
-  buildFoodIndex, cacheKeyOf, fromEntry, isDish, matchFood, parseGrams, parseItem, portionOf, scaleEst, splitFoodInput,
+  buildFoodIndex, cacheKeyOf, isDish, tableMatch, parseGrams, parseItem, portionOf, scaleEst, splitFoodInput,
   type CacheRec,
 } from '../domain/food';
 import type { FoodRow } from '../domain/types';
@@ -30,9 +30,8 @@ export async function addFoodText(date: string, raw: string, index: ReturnType<t
   const rows: db.NewFood[] = new Array(parts.length);
   const unknown: number[] = [];
   parts.forEach((p, i) => {
-    const it = parseItem(p), f = matchFood(it.name, index);
-    if (!f) { unknown.push(i); return; }
-    const r = fromEntry(it, f);
+    const r = tableMatch(p, index);
+    if (!r) { unknown.push(i); return; }
     rows[i] = { label: r.label, raw_text: p, grams: round1(r.grams), kcal: round1(r.kcal), protein_g: round1(r.p), carbs_g: round1(r.c), fat_g: round1(r.f), fiber_g: round1(r.fib), source: 'table', cache_key: cacheKeyOf(p) };
   });
   const keys = unknown.filter((i) => !isDish(parts[i])).map((i) => cacheKeyOf(parts[i])).filter((k): k is string => !!k);

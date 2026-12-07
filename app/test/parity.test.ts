@@ -129,7 +129,9 @@ test('food parsing, matching and scaling match on a phrase corpus', () => {
 
 test('every built-in food matches itself by each keyword', () => {
   ctx.setup(clone(goal({})), {}, null, {});
-  for (const f of F.FOODS) for (const k of f.k) assert.equal(F.matchFood(k)?.n ?? null, ctx.matchFood(k)?.n ?? null, k);
+  // Foods added after the r19 web app only have to find themselves.
+  const SINCE = new Set(['Chicken pieces, home-cooked, bone-in']);
+  for (const f of F.FOODS) for (const k of f.k) assert.equal(F.matchFood(k)?.n ?? null, SINCE.has(f.n) ? f.n : ctx.matchFood(k)?.n ?? null, k);
 });
 
 test('label helpers match', () => {
@@ -400,4 +402,14 @@ test('"and" joins words in one food unless an amount follows it', () => {
     ['andand and', ['andand and']],
   ];
   for (const [raw, want] of cases) assert.deepEqual(F.splitFoodInput(raw), want, raw);
+});
+
+test('chicken pieces are curry pieces on the bone, and small or large changes a counted serving', () => {
+  const r = F.tableMatch('2 small chicken pieces')!;
+  assert.match(r.label, /^Chicken pieces, home-cooked, bone-in/);
+  assert.equal(r.grams, 84);
+  assert.equal(F.tableMatch('2 chicken pieces')!.grams, 120);
+  assert.equal(F.tableMatch('150 g small chicken pieces')!.grams, 150);
+  assert.match(F.tableMatch('200 g chicken breast')!.label, /^Chicken breast/);
+  assert.equal(F.tableMatch('1 large apple')!.grams, Math.round(F.tableMatch('1 apple')!.grams * 1.4));
 });

@@ -63,6 +63,19 @@ export function matchFood(name0: string, index: Indexed[] = BUILTIN): FoodDef | 
   return def;
 }
 
+/** One typed food against the table, as a log line reads it. "Chicken pieces" are pieces from a curry,
+ *  on the bone, not breast; "small" and "large" shrink or grow a counted serving (an amount in grams
+ *  is taken as it is). Null when the table doesn't know the food. */
+export function tableMatch(p: string, index: Indexed[] = BUILTIN) {
+  const it = parseItem(p);
+  const f = matchFood(/\bchicken\s+(?:pieces?|pcs?)\b/i.test(p) ? 'chicken piece' : it.name, index);
+  if (!f) return null;
+  const size = p.match(/\b(small|large|big)\b/i)?.[1].toLowerCase();
+  if (!size || it.grams != null) return fromEntry(it, f);
+  const r = fromEntry(it, { ...f, g: Math.round(f.g * (size === 'small' ? 0.7 : 1.4)) });
+  return { ...r, label: r.label + ' · ' + (size === 'big' ? 'large' : size) };
+}
+
 export function fromEntry(it: Item, f: FoodDef): FoodRow & { grams: number } {
   let mult: number, label: string, assumed = false, grams: number;
   if (f.per === 'unit') {
