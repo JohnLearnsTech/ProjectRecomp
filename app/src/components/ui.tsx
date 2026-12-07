@@ -80,7 +80,7 @@ export function PanelHead({ title, info, right, size = 23 }: { title: string; in
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }}>
-          <Text style={{ fontFamily: font.bold, fontSize: size, color: c.ink, flexShrink: 1 }} accessibilityRole="header">{title}</Text>
+          <Text style={{ fontFamily: c.look === 'landscape' ? font.displayMedium : font.bold, fontSize: size, letterSpacing: c.look === 'landscape' ? -0.4 : 0, color: c.ink, flexShrink: 1 }} accessibilityRole="header">{title}</Text>
           {info && tip.button}
         </View>
         {right}
@@ -118,7 +118,7 @@ export function Stats({ items, cols = 2 }: { items: { k: string; v: string; n?: 
           {r.map((x) => (
             <View key={x.k} style={{ flex: 1, backgroundColor: c.surface, paddingVertical: 15, paddingHorizontal: 16, gap: 3 }}>
               <Text style={{ fontFamily: font.bold, fontSize: 10.5, color: c.muted }}>{x.k}</Text>
-              <Text style={{ fontFamily: font.bold, fontSize: 26, color: x.tone ?? c.ink, letterSpacing: -0.5, fontVariant: ['tabular-nums'] }}>{x.v}</Text>
+              <Text style={{ fontFamily: font.num, fontSize: 26, color: x.tone ?? c.ink, letterSpacing: -0.5, fontVariant: ['tabular-nums'] }}>{x.v}</Text>
               {!!x.n && <Text style={{ fontFamily: font.regular, fontSize: 11.5, color: c.muted }}>{x.n}</Text>}
             </View>
           ))}

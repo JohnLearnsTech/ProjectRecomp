@@ -154,7 +154,7 @@ export default function Session() {
             {wo.short && idx === 0 && !cur.some((x) => x && x.r != null) && <WarmUp />}
             <View style={{ gap: 4 }}>
               <Text style={s.label}>Exercise {idx + 1} of {L.length}</Text>
-              <Text style={{ fontFamily: font.bold, fontSize: 30, lineHeight: 34, color: c.ink }}>{R.name}</Text>
+              <Text style={{ fontFamily: font.displayHeavy, fontSize: 32, lineHeight: 36, letterSpacing: -0.6, color: c.ink }}>{R.name}</Text>
               <Text style={[s.body2, { fontSize: 17 }]}>{R.sch}</Text>
             </View>
             <ExerciseGuide name={R.name} framesOnly />
@@ -192,7 +192,7 @@ export default function Session() {
             {rest.end > 0 && remain > -60000 && (
               <View style={{ backgroundColor: remain > 0 ? c.surface : c.cat.train.soft, borderRadius: 16, padding: 16, gap: 10 }}>
                 <Text style={s.label}>{remain > 0 ? 'Rest' : 'Rest over. Next set.'}</Text>
-                <Text style={{ fontFamily: font.bold, fontSize: 40, color: c.ink, fontVariant: ['tabular-nums'] }}>{remain > 0 ? fmtDur(remain + 999) : '0:00'}</Text>
+                <Text style={{ fontFamily: font.displayHeavy, fontSize: 44, color: c.ink, fontVariant: ['tabular-nums'] }}>{remain > 0 ? fmtDur(remain + 999) : '0:00'}</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                   {[60, 90, 120, 180].map((sx) => (
                     <Pill key={sx} on={restLen === sx} label={sx < 120 ? `${sx} s` : `${sx / 60} min`} onPress={() => {
@@ -213,7 +213,7 @@ export default function Session() {
                 </>
               ) : (
                 <>
-                  <Text style={[s.label, { fontFamily: font.semibold }]}>Set {ei + 1} of {n}</Text>
+                  <Text style={[s.label, { fontFamily: font.mono, letterSpacing: 1, textTransform: 'uppercase' }]}>Set {ei + 1} of {n}</Text>
                   {kind === 'weight' && <Stepper value={w} onChange={setW} unit="kg" decimal placeholder="kg"
                     onDec={() => setW((v) => step(v, -stepFor(R.name)))} onInc={() => setW((v) => step(v, stepFor(R.name)))} label="Weight in kg" />}
                   {kind === 'band' && <Stepper value={bandLabel(bands, b)} unit="band" readOnly
@@ -255,7 +255,7 @@ export default function Session() {
     return (
       <View style={{ gap: 14 }}>
         <Text style={s.label}>{wo!.short ? 'Floor done' : 'Session done'}</Text>
-        <Text style={{ fontFamily: font.bold, fontSize: 30, color: c.ink }}>{wo!.short && sets ? 'That counts. Go walk.' : name}</Text>
+        <Text style={{ fontFamily: font.displayHeavy, fontSize: 32, letterSpacing: -0.6, color: c.ink }}>{wo!.short && sets ? 'That counts. Go walk.' : name}</Text>
         {wo!.short && sets > 0 && list.length > 2 && (
           <View style={[s.card, { gap: 8 }]}>
             <Text style={s.body}>Today is won. If you feel like more, the rest of {name} is {list.length - 2} exercise{list.length - 2 > 1 ? 's' : ''} away. No pressure either way.</Text>
@@ -338,7 +338,7 @@ function Stepper({ value, onChange, unit, onDec, onInc, label, decimal, placehol
       {readOnly ? (
         <View style={[s.input, { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }]}><Text style={[s.body, { fontFamily: font.semibold }]} numberOfLines={1}>{value}</Text></View>
       ) : (
-        <TextInput style={[s.input, { flex: 1, minHeight: 56, textAlign: 'center', fontSize: 24, fontFamily: font.bold }]} value={value} onChangeText={onChange}
+        <TextInput style={[s.input, { flex: 1, minHeight: 56, textAlign: 'center', fontSize: 26, fontFamily: font.displayHeavy }]} value={value} onChangeText={onChange}
           keyboardType={decimal ? 'decimal-pad' : 'number-pad'} placeholder={placeholder} placeholderTextColor={c.muted} accessibilityLabel={label} selectTextOnFocus />
       )}
       {btn('+', onInc, `More ${label.toLowerCase()}`)}

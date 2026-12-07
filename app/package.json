@@ -5,7 +5,9 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.4.0",
     "@expo-google-fonts/doto": "^0.4.1",
+    "@expo-google-fonts/fraunces": "^0.4.1",
     "@expo-google-fonts/geist": "0.4.2",
+    "@expo-google-fonts/geist-mono": "^0.4.3",
     "@expo-google-fonts/jost": "^0.4.2",
     "@expo-google-fonts/space-grotesk": "^0.4.1",
     "@supabase/supabase-js": "^2.118.0",

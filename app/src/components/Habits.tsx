@@ -124,7 +124,7 @@ export function Habits({ openId, stopId, onOpened }: { openId?: string | null; s
             </Pressable>
           </View>
           <View>
-            <Text style={{ fontFamily: font.bold, fontSize: 48, color: pomo.phase === 'break' ? c.warn : c.ink, fontVariant: ['tabular-nums'], letterSpacing: -1 }}>{fmtDur(pomoRemain(now))}</Text>
+            <Text style={{ fontFamily: font.num, fontSize: 48, color: pomo.phase === 'break' ? c.warn : c.ink, fontVariant: ['tabular-nums'], letterSpacing: -1 }}>{fmtDur(pomoRemain(now))}</Text>
             <Text style={[s.label, { fontSize: 12 }]}>{pomo.phase === 'break' ? 'Break' : pomo.phase === 'work' ? 'Focus' : 'Focus timer'}</Text>
           </View>
           <Text style={s.label}>{[pomo.running ? (pomo.phase === 'break' ? 'break running' : 'focus running') : pomo.phase === 'idle' ? 'ready' : 'paused', target ? 'logs to ' + target.name : null].filter(Boolean).join(' · ')}</Text>
@@ -203,7 +203,7 @@ export function Habits({ openId, stopId, onOpened }: { openId?: string | null; s
               </View>
             ) : (
               <Pressable onPress={() => setSheet(h.id)} style={{ alignItems: 'flex-end' }}>
-                <Text style={{ fontFamily: font.bold, fontSize: 26, color: c.ink, letterSpacing: -0.5, fontVariant: ['tabular-nums'] }}>{fq(v0)}</Text>
+                <Text style={{ fontFamily: font.num, fontSize: 26, color: c.ink, letterSpacing: -0.5, fontVariant: ['tabular-nums'] }}>{fq(v0)}</Text>
                 <Text style={s.label}>of {trimNum(h.goal)} {h.unit}</Text>
               </Pressable>
             )}
@@ -417,7 +417,7 @@ function HabitSheet(p: {
               ) : (
                 <>
                   <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
-                    <Text style={{ fontFamily: font.bold, fontSize: 34, color: c.ink, fontVariant: ['tabular-nums'] }}>{fq(v)}</Text>
+                    <Text style={{ fontFamily: font.num, fontSize: 34, color: c.ink, fontVariant: ['tabular-nums'] }}>{fq(v)}</Text>
                     <Text style={{ fontFamily: font.bold, fontSize: 10.5, color: c.muted }}>{h.unit}</Text>
                   </View>
                   <View style={{ flexDirection: 'row', justifyContent: 'center' }}>

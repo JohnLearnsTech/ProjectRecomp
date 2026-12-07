@@ -35,7 +35,7 @@ export function LandHero() {
   return (
     <View style={{ gap: 22, paddingTop: 6, paddingBottom: 10 }}>
       <View style={{ gap: 10, maxWidth: 320 }}>
-        <Text style={{ fontFamily: font.medium, fontSize: 34, lineHeight: 39, letterSpacing: -0.9, color: c.ink }} accessibilityRole="header">{headline}</Text>
+        <Text style={{ fontFamily: font.displayItalic, fontSize: 38, lineHeight: 42, letterSpacing: -0.8, color: c.ink }} accessibilityRole="header">{headline}</Text>
         {!!lead && <Text style={{ fontFamily: font.regular, fontSize: 15.5, lineHeight: 23, color: c.ink2 }}>{lead}</Text>}
       </View>
       {(P.inRange || next) && <View style={[glass(c), { gap: 16 }]}>

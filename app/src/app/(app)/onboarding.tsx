@@ -97,7 +97,7 @@ export default function Onboarding() {
         <ScrollView ref={scroll} contentContainerStyle={{ flexGrow: 1, padding: 20, gap: 14, justifyContent: step === 0 ? 'center' : 'flex-start' }} keyboardShouldPersistTaps="handled">
           {step === 0 && (
             <View style={{ gap: 16 }}>
-              <Text style={{ fontFamily: font.bold, fontSize: 44, lineHeight: 48, color: c.ink }}>Change the whole day, not just the scale.</Text>
+              <Text style={{ fontFamily: font.display, fontSize: 44, lineHeight: 48, letterSpacing: -0.8, color: c.ink }}>Change the whole day, not just the scale.</Text>
               <Text style={[s.body2, { fontSize: 18, lineHeight: 27 }]}>
                 Recomp brings your training, food, habits and sleep into one plan that adapts as you go. Five quick questions and you have yours.
               </Text>
@@ -209,7 +209,7 @@ function Q({ eyebrow, title, children }: { eyebrow: string; title: string; child
   return (
     <View style={{ gap: 14 }}>
       <Text style={[s.body2, { fontSize: 17 }]}>{eyebrow}</Text>
-      <Text style={{ fontFamily: font.bold, fontSize: 34, lineHeight: 39, color: c.ink }} accessibilityRole="header">{title}</Text>
+      <Text style={{ fontFamily: font.display, fontSize: 34, lineHeight: 39, letterSpacing: -0.6, color: c.ink }} accessibilityRole="header">{title}</Text>
       {children}
     </View>
   );
@@ -276,7 +276,7 @@ function AiStep({ onDone }: { onDone: () => void }) {
   };
   return (
     <View style={{ gap: 14 }}>
-      <Text style={{ fontFamily: font.bold, fontSize: 30, lineHeight: 34, color: c.ink }}>One last thing: connect your AI</Text>
+      <Text style={{ fontFamily: font.display, fontSize: 30, lineHeight: 34, letterSpacing: -0.6, color: c.ink }}>One last thing: connect your AI</Text>
       <Text style={[s.body2, { fontSize: 16, lineHeight: 24 }]}>
         Project Recomp works on its own, but Claude makes it far easier to stick with. It fills in the calories for food you type in plain words, writes your weekly review and grade, and adjusts your plan when life gets in the way.
       </Text>

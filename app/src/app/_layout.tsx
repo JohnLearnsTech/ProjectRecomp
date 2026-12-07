@@ -1,7 +1,9 @@
 import { Jost_400Regular, Jost_500Medium, Jost_600SemiBold, Jost_700Bold, useFonts } from '@expo-google-fonts/jost';
 import { SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { Doto_900Black } from '@expo-google-fonts/doto';
+import { Fraunces_300Light_Italic, Fraunces_400Regular, Fraunces_500Medium, Fraunces_600SemiBold, Fraunces_900Black } from '@expo-google-fonts/fraunces';
 import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold } from '@expo-google-fonts/geist';
+import { GeistMono_400Regular } from '@expo-google-fonts/geist-mono';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
@@ -11,7 +13,8 @@ import { useTheme } from '../lib/theme';
 function RootStack() {
   const { session, loading } = useAuth();
   const { c } = useTheme();
-  const [fontsLoaded, fontError] = useFonts({ Jost_400Regular, Jost_500Medium, Jost_600SemiBold, Jost_700Bold, SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold, Doto_900Black, Geist_400Regular, Geist_500Medium, Geist_600SemiBold });
+  const [fontsLoaded, fontError] = useFonts({ Jost_400Regular, Jost_500Medium, Jost_600SemiBold, Jost_700Bold, SpaceGrotesk_400Regular, SpaceGrotesk_500Medium, SpaceGrotesk_700Bold, Doto_900Black, Geist_400Regular, Geist_500Medium, Geist_600SemiBold,
+    Fraunces_300Light_Italic, Fraunces_400Regular, Fraunces_500Medium, Fraunces_600SemiBold, Fraunces_900Black, GeistMono_400Regular });
   if (loading || (!fontsLoaded && !fontError)) {
     return (
       <View style={{ flex: 1, backgroundColor: c.paper, justifyContent: 'center' }}>

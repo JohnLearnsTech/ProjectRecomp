@@ -72,7 +72,7 @@ export function SkyHero() {
   return (
     <View style={{ gap: 14 }}>
       <View style={{ gap: 8, maxWidth: 320 }}>
-        <Text style={{ fontFamily: font.medium, fontSize: 34, letterSpacing: -0.9, color: c.ink }} accessibilityRole="header">Your sky</Text>
+        <Text style={{ fontFamily: font.display, fontSize: 38, letterSpacing: -0.8, color: c.ink }} accessibilityRole="header">Your sky</Text>
         <Text style={{ fontFamily: font.regular, fontSize: 15.5, lineHeight: 23, color: c.ink2 }}>Every day you win becomes a star. Days won in a row gather into a constellation.</Text>
       </View>
       <Svg width={W} height={SKY} accessibilityLabel={`${g.totalWon} stars, one for each day won`}>

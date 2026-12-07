@@ -7,6 +7,9 @@ import { font, useTheme, type Category } from '../lib/theme';
 import { Icon } from './Icon';
 import { WeekStrip } from './WeekStrip';
 
+/** In Landscape each place speaks in its own weight of Fraunces: Food a little heavier, Train heaviest. */
+const VOICE: Record<string, 'displayBold' | 'displayHeavy'> = { Food: 'displayBold', Train: 'displayHeavy' };
+
 /** Title, days-to-goal count, Me avatar, the day line and (optionally) the week strip. */
 export function ScreenHeader({ title, strip = true, dayLine = true, onMe = false, cat = 'move' }: { title: string; strip?: boolean; dayLine?: boolean; onMe?: boolean; cat?: Category }) {
   const { engine, day, maxDay, error, setDay } = useRecomp();
@@ -24,11 +27,11 @@ export function ScreenHeader({ title, strip = true, dayLine = true, onMe = false
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={s.title} accessibilityRole="header">{title}</Text>
+        <Text style={[s.title, land && VOICE[title] ? { fontFamily: font[VOICE[title]] } : null]} accessibilityRole="header">{title}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {left > 0 && (
             <View style={{ alignItems: 'flex-end' }}>
-              <Text style={{ fontFamily: font.bold, fontSize: 21, letterSpacing: -0.8, color: c.cat[cat].ink, lineHeight: 23, fontVariant: ['tabular-nums'] }}>{left}</Text>
+              <Text style={{ fontFamily: land ? font.num : font.bold, fontSize: 22, letterSpacing: -0.6, color: c.cat[cat].ink, lineHeight: 23, fontVariant: ['tabular-nums'] }}>{left}</Text>
               <Text style={{ fontFamily: font.bold, fontSize: 9.5, color: c.muted, marginTop: 3 }}>days to {G.name || 'the goal'}</Text>
             </View>
           )}

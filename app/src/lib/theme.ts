@@ -161,20 +161,30 @@ export function setPrefs(p: Partial<typeof prefs>) {
 }
 export const usePrefs = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, getPrefs, getPrefs);
 
-const JOST = { regular: 'Jost_400Regular', medium: 'Jost_500Medium', semibold: 'Jost_600SemiBold', bold: 'Jost_700Bold', num: 'Jost_700Bold' };
-const GEIST = { regular: 'Geist_400Regular', medium: 'Geist_500Medium', semibold: 'Geist_600SemiBold', bold: 'Geist_600SemiBold', num: 'Geist_400Regular' };
-const DOTFONTS = { regular: 'SpaceGrotesk_400Regular', medium: 'SpaceGrotesk_500Medium', semibold: 'SpaceGrotesk_700Bold', bold: 'SpaceGrotesk_700Bold', num: 'Doto_900Black' };
+// Each look's type. The display faces are for titles and moments; the others for words and numbers.
+//   display: screen titles · displayMedium: card titles · displayBold: Food's title
+//   displayHeavy: Train's exercise names and counts · displayItalic: Today's headline, ceremonies
+//   mono: small instrument labels (sets, timers)
+type Fonts = { regular: string; medium: string; semibold: string; bold: string; num: string; display: string; displayMedium: string; displayBold: string; displayHeavy: string; displayItalic: string; mono: string };
+const JOST: Fonts = { regular: 'Jost_400Regular', medium: 'Jost_500Medium', semibold: 'Jost_600SemiBold', bold: 'Jost_700Bold', num: 'Jost_700Bold',
+  display: 'Jost_700Bold', displayMedium: 'Jost_700Bold', displayBold: 'Jost_700Bold', displayHeavy: 'Jost_700Bold', displayItalic: 'Jost_600SemiBold', mono: 'Jost_500Medium' };
+// Landscape: one family, many moods. Fraunces carries every title and number, light and italic on
+// Today, heavier on Food, heaviest on Train; Geist carries the words; Geist Mono the small labels.
+const LAND: Fonts = { regular: 'Geist_400Regular', medium: 'Geist_500Medium', semibold: 'Geist_600SemiBold', bold: 'Geist_600SemiBold', num: 'Fraunces_500Medium',
+  display: 'Fraunces_400Regular', displayMedium: 'Fraunces_500Medium', displayBold: 'Fraunces_600SemiBold', displayHeavy: 'Fraunces_900Black', displayItalic: 'Fraunces_300Light_Italic', mono: 'GeistMono_400Regular' };
+const DOTFONTS: Fonts = { regular: 'SpaceGrotesk_400Regular', medium: 'SpaceGrotesk_500Medium', semibold: 'SpaceGrotesk_700Bold', bold: 'SpaceGrotesk_700Bold', num: 'Doto_900Black',
+  display: 'SpaceGrotesk_700Bold', displayMedium: 'SpaceGrotesk_700Bold', displayBold: 'SpaceGrotesk_700Bold', displayHeavy: 'Doto_900Black', displayItalic: 'SpaceGrotesk_500Medium', mono: 'SpaceGrotesk_500Medium' };
 /** The app's type. Screens read it as they render, so it follows the theme: Dot Matrix swaps in
  *  Space Grotesk for text and Doto (dot-matrix) for big numbers. */
-export const font = { ...JOST };
-function applyFonts(look: LookPref) { Object.assign(font, look === 'dotmatrix' ? DOTFONTS : look === 'landscape' ? GEIST : JOST); }
+export const font: Fonts = { ...JOST };
+function applyFonts(look: LookPref) { Object.assign(font, look === 'dotmatrix' ? DOTFONTS : look === 'landscape' ? LAND : JOST); }
 applyFonts(prefs.look);
 
 const makeStyles = (c: Palette, accent: Cat) =>
   StyleSheet.create({
     screen: { flexGrow: 1, backgroundColor: c.paper, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 14 },
-    title: { color: c.ink, fontSize: c.look === 'landscape' ? 36 : 32, fontFamily: c.look === 'landscape' ? font.medium : font.bold, letterSpacing: c.look === 'landscape' ? -0.9 : 0 },
-    cardTitle: { color: c.ink, fontSize: c.look === 'landscape' ? 21 : 23, fontFamily: c.look === 'landscape' ? font.medium : font.bold, letterSpacing: c.look === 'landscape' ? -0.4 : 0 },
+    title: { color: c.ink, fontSize: c.look === 'landscape' ? 38 : 32, fontFamily: c.look === 'landscape' ? font.display : font.bold, letterSpacing: c.look === 'landscape' ? -0.8 : 0 },
+    cardTitle: { color: c.ink, fontSize: c.look === 'landscape' ? 23 : 23, fontFamily: c.look === 'landscape' ? font.displayMedium : font.bold, letterSpacing: c.look === 'landscape' ? -0.4 : 0 },
     section: { color: c.ink, fontSize: 19, fontFamily: font.semibold },
     stat: { color: c.ink, fontSize: c.look === 'landscape' ? 26 : 23, fontFamily: c.look === 'dotmatrix' || c.look === 'landscape' ? font.num : font.semibold, fontVariant: ['tabular-nums'] },
     row16: { color: c.ink, fontSize: 16, fontFamily: font.regular },

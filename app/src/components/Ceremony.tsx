@@ -119,7 +119,7 @@ export function Rite({ m, onClose }: { m: Moment; onClose: () => void }) {
           </Animated.View>
         ))}
         <Animated.View style={{ position: 'absolute', left: 32, right: 32, top: cy + 150, alignItems: 'center', gap: 10, opacity: words, transform: [{ translateY: words.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
-          <Text style={{ fontFamily: font.medium, fontSize: 28, letterSpacing: -0.6, color: INK, textAlign: 'center' }}>{m.title}</Text>
+          <Text style={{ fontFamily: font.displayItalic, fontSize: 34, letterSpacing: -0.6, color: INK, textAlign: 'center' }}>{m.title}</Text>
           <Text style={{ fontFamily: font.regular, fontSize: 16, lineHeight: 24, color: '#C9C6BB', textAlign: 'center', maxWidth: 300 }}>{m.line}</Text>
           <Text style={{ fontFamily: font.regular, fontSize: 13, color: '#8E8B82', marginTop: 18 }}>Tap anywhere to go on</Text>
         </Animated.View>

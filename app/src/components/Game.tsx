@@ -128,7 +128,7 @@ function LevelUp({ i, onClose }: { i: number; onClose: () => void }) {
         </Animated.View>
         <Animated.View style={{ opacity: op, alignItems: 'center', gap: 8 }}>
           <Text style={{ fontFamily: font.bold, fontSize: 13, letterSpacing: 2, color: R.tint }}>LEVEL UP</Text>
-          <Text style={{ fontFamily: font.bold, fontSize: 38, color: '#F4F6F2', textAlign: 'center' }}>{R.name}</Text>
+          <Text style={{ fontFamily: font.display, fontSize: 38, color: '#F4F6F2', textAlign: 'center' }}>{R.name}</Text>
           <Text style={{ fontFamily: font.regular, fontSize: 17, lineHeight: 24, color: '#F4F6F2', opacity: 0.85, textAlign: 'center' }}>{R.motto}</Text>
           {N && <Text style={{ fontFamily: font.semibold, fontSize: 14, color: '#F4F6F2', opacity: 0.65, marginTop: 10, textAlign: 'center' }}>Next: {N.name} at {N.at} days won</Text>}
           <View style={{ marginTop: 18, borderRadius: 999, paddingHorizontal: 22, paddingVertical: 12, backgroundColor: R.tint }}>
