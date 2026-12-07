@@ -4,7 +4,11 @@ import type { SetEntry } from './db';
 import type { SetHistory, Set_ } from '../domain/training';
 
 /** short: the 10-minute version, the first two exercises (the lift-day floor). */
-export type Wo = { day: string; session: string; start: number; idx: number; done?: boolean; short?: boolean };
+// pausedAt: when the person paused (unset while running); pausedMs: all earlier pauses added up;
+// restLeft: what was left of a rest countdown when they paused, given back on resume.
+export type Wo = { day: string; session: string; start: number; idx: number; done?: boolean; short?: boolean; pausedAt?: number; pausedMs?: number; restLeft?: number };
+/** Time actually spent on the workout: the clock stops while it is paused. */
+export const woElapsed = (wo: Wo, now = Date.now()) => Math.max(0, (wo.pausedAt ?? now) - wo.start - (wo.pausedMs ?? 0));
 
 const read = <T>(k: string, dflt: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : dflt; } catch { return dflt; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* device storage full or unavailable */ } };

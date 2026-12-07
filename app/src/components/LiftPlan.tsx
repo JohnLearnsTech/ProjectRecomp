@@ -14,7 +14,8 @@ import { useRecomp } from '../lib/recomp';
 import { cancelTrainDay, rescheduleSaved } from '../lib/reminders';
 import { font, useTheme } from '../lib/theme';
 import { toast } from '../lib/toast';
-import { fmt12, loadCue, loadWo, saveCue, shiftTime, type Cue } from '../lib/workout';
+import { fmtDur } from '../domain/training';
+import { fmt12, loadCue, loadWo, saveCue, shiftTime, woElapsed, type Cue } from '../lib/workout';
 import { Mini } from './ui';
 
 const okTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
@@ -40,6 +41,7 @@ export function LiftPlan() {
   const missed = prior.length > 0 && !prior[0], missedTwice = prior.length > 1 && !prior[0] && !prior[1];
 
   const wo = loadWo(), live = !!wo && wo.day === day && wo.session === P.session && !wo.done;
+  const n = engine.LIFTS[P.session!]?.length ?? 0;
   const warmOnly = async () => {
     try { await db.setCheck(day, 'warmup', true); touch(); toast('Warm-up logged. Today still counts. Two exercises next time.'); }
     catch (e) { toast((e as Error).message); }
@@ -50,7 +52,7 @@ export function LiftPlan() {
       {trained ? (
         <>
           <Row done title={isToday ? 'Lifted today' : 'Lifted'} text={cue && isToday ? `Done. Go enjoy your ${cue.anchor}.` : 'Done. That counts.'} />
-          <Mini label={live ? 'Resume session' : 'Open session mode'} onPress={() => router.push('/session')} style={{ alignSelf: 'flex-start' }} />
+          <Mini label={live ? (wo!.pausedAt ? 'Resume paused workout' : 'Resume workout') : 'Open the workout'} onPress={() => router.push('/session')} style={{ alignSelf: 'flex-start' }} />
         </>
       ) : (
         <>
@@ -67,13 +69,19 @@ export function LiftPlan() {
             </Pressable>
           )}
           {warmed && <Row done title="Warm-up done" text="Today counts. If you have two exercises in you, they’re below." />}
-          <Pressable style={[s.primary, { backgroundColor: c.cat.train.fill }]} onPress={() => router.push(live ? '/session' : '/session?short=1')} accessibilityRole="button">
-            <Text style={[s.primaryText, { color: c.cat.train.on }]}>▶  {live ? 'Resume session' : '10 minutes: two exercises'}</Text>
-          </Pressable>
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            {!live && <Mini label="Full session" onPress={() => router.push('/session')} />}
-            {!warmed && <Mini label="Wiped? Warm-up only" onPress={warmOnly} />}
-          </View>
+          {live ? (
+            <Pressable style={[s.primary, { backgroundColor: c.cat.train.fill }]} onPress={() => router.push('/session')} accessibilityRole="button">
+              <Text style={[s.primaryText, { color: c.cat.train.on }]}>▶  {wo!.pausedAt ? `Paused at ${fmtDur(woElapsed(wo!))}: resume` : `Resume workout · ${fmtDur(woElapsed(wo!))}`}</Text>
+            </Pressable>
+          ) : (
+            // Two ways in, side by side and equally plain: the whole session, or just its first two
+            // exercises (the floor, which keeps a lift day alive when time or energy is short).
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Start title="Start workout" sub={`${n} exercises`} main onPress={() => router.push('/session')} />
+              <Start title="10 minutes" sub="first 2 exercises" onPress={() => router.push('/session?short=1')} />
+            </View>
+          )}
+          {!live && !warmed && <Mini label="Wiped? Warm-up only" onPress={warmOnly} style={{ alignSelf: 'flex-start' }} />}
         </>
       )}
       {week.length > 0 && (
@@ -159,5 +167,18 @@ function CueEditor({ cue, onClose, onSaved }: { cue: Cue | null; onClose: () => 
         <Pressable style={[s.primary, busy && { opacity: 0.5 }]} disabled={busy} onPress={save}><Text style={s.primaryText}>{busy ? 'Saving…' : 'Save'}</Text></Pressable>
       </View>
     </Modal>
+  );
+}
+
+/** One way to start a lift: a big, plain button with what it holds underneath. */
+function Start({ title, sub, main, onPress }: { title: string; sub: string; main?: boolean; onPress: () => void }) {
+  const { c } = useTheme('train');
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${title}, ${sub}`}
+      style={{ flex: 1, minHeight: 72, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, justifyContent: 'center', gap: 2,
+        backgroundColor: main ? c.cat.train.fill : 'transparent', borderWidth: main ? 0 : 1.5, borderColor: c.line }}>
+      <Text style={{ fontFamily: font.semibold, fontSize: 16.5, color: main ? c.cat.train.on : c.ink }}>▶  {title}</Text>
+      <Text style={{ fontFamily: font.regular, fontSize: 13, color: main ? c.cat.train.on : c.ink2, opacity: main ? 0.85 : 1 }}>{sub}</Text>
+    </Pressable>
   );
 }

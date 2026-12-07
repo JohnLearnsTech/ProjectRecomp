@@ -11,7 +11,7 @@ import {
   stepFor, volumeOf, woSuggest, ytHref, type Set_,
 } from '../../domain/training';
 import { useTraining } from '../../lib/useTraining';
-import { loadRestLen, loadWo, saveRestLen, saveWo, type Wo } from '../../lib/workout';
+import { loadRestLen, loadWo, saveRestLen, saveWo, woElapsed, type Wo } from '../../lib/workout';
 import { font, useTheme } from '../../lib/theme';
 import { Icon } from '../../components/Icon';
 import mobPreJson from '../../domain/data/mobPre.json';
@@ -91,6 +91,18 @@ export default function Session() {
   const [w, setW] = useState(''); const [b, setB] = useState(1); const [r, setR] = useState('');
   useEffect(() => { setW(pre.w); setB(pre.b); setR(pre.r); }, [pre]);
 
+  // Pause stops the clock and holds any rest countdown where it was; resume gives both back.
+  const pause = () => {
+    if (!wo || wo.pausedAt) return;
+    const n = Date.now(), restLeft = rest.end > n ? rest.end - n : 0;
+    rest.end = 0; setWo({ ...wo, pausedAt: n, restLeft });
+  };
+  const resume = () => {
+    if (!wo?.pausedAt) return;
+    const n = Date.now();
+    if (wo.restLeft) { rest.end = n + wo.restLeft; rest.alerted = false; }
+    setWo({ ...wo, pausedAt: undefined, restLeft: 0, pausedMs: (wo.pausedMs ?? 0) + (n - wo.pausedAt) });
+  };
   const go = (i: number) => { if (!wo) return; setWo({ ...wo, idx: i }); setSel(null); setCueOpen(false); scroll.current?.scrollTo({ y: 0, animated: false }); };
   const step = (v: string, delta: number) => { const x = parseFloat(v); return trimNum(Math.max(0, (Number.isFinite(x) ? x : 0) + delta)); };
 
@@ -133,8 +145,14 @@ export default function Session() {
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={[s.section, { fontFamily: font.bold }]}>{name}</Text>
-          <Text style={[s.body2, s.num]}>{fmtDur(now - wo.start)}{wo.short ? '  ·  10-minute version' : ''}</Text>
+          <Text style={[s.body2, s.num]}>{fmtDur(woElapsed(wo, now))}{wo.short ? '  ·  10-minute version' : ''}</Text>
         </View>
+        {!summary && (
+          <Pressable onPress={pause} accessibilityRole="button" accessibilityLabel="Pause the workout" hitSlop={6}
+            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="pause" size={18} color={c.ink} />
+          </Pressable>
+        )}
         {!summary && <Pressable style={[s.outline, { borderRadius: 999 }]} onPress={() => go(L.length)}><Text style={s.outlineText}>Finish</Text></Pressable>}
       </View>
       <View style={{ flexDirection: 'row', gap: 4, paddingHorizontal: 20, paddingVertical: 10 }} accessibilityElementsHidden>
@@ -239,6 +257,26 @@ export default function Session() {
           </Pressable>
         </View>
       )}
+      {wo.pausedAt != null && (
+        // Paused: the clock and any rest countdown are held until Resume.
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.look === 'landscape' ? '#03060FE6' : c.paper + 'F2', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 10 }}
+          accessibilityViewIsModal>
+          <Text style={{ fontFamily: font.displayItalic, fontSize: 40, color: c.ink }} accessibilityRole="header">Paused</Text>
+          <Text style={{ fontFamily: font.num, fontSize: 56, color: c.ink, fontVariant: ['tabular-nums'] }}>{fmtDur(woElapsed(wo, now))}</Text>
+          <Text style={[s.body2, { textAlign: 'center' }]}>
+            {name}{R ? ` · ${R.name}` : ''}{wo.restLeft ? `\nRest left when you come back: ${fmtDur(wo.restLeft + 999)}` : ''}
+          </Text>
+          <Pressable style={[s.primary, { alignSelf: 'stretch', marginTop: 18 }]} onPress={resume} accessibilityRole="button">
+            <Text style={s.primaryText}>▶  Resume workout</Text>
+          </Pressable>
+          <Pressable style={[s.outline, { alignSelf: 'stretch' }]} onPress={() => { const n = Date.now(); rest.end = 0; setSel(null); setWo({ ...wo, pausedAt: undefined, restLeft: 0, pausedMs: (wo.pausedMs ?? 0) + (n - wo.pausedAt!), idx: L.length }); }} accessibilityRole="button">
+            <Text style={s.outlineText}>Finish for today</Text>
+          </Pressable>
+          <Pressable onPress={() => router.back()} accessibilityRole="button" hitSlop={8} style={{ marginTop: 6 }}>
+            <Text style={[s.label, { color: c.ink2 }]}>Leave it paused and go back</Text>
+          </Pressable>
+        </View>
+      )}
     </SafeAreaView>
   );
 
@@ -265,7 +303,7 @@ export default function Session() {
           </View>
         )}
         <View style={[s.card, { flexDirection: 'row', justifyContent: 'space-between' }]}>
-          {[['Time', fmtDur(now - wo!.start)], ['Sets', String(sets)], ['Exercises', `${exN}/${L.length}`]].map(([k, val]) => (
+          {[['Time', fmtDur(woElapsed(wo!, now))], ['Sets', String(sets)], ['Exercises', `${exN}/${L.length}`]].map(([k, val]) => (
             <View key={k}><Text style={s.label}>{k}</Text><Text style={s.stat}>{val}</Text></View>
           ))}
         </View>

@@ -80,7 +80,7 @@ export default function Train() {
           {floorTip.panel}
           {P.type === 'lift' && !future && (day === maxDay || !anySets ? <LiftPlan /> : (
             <Pressable style={s.primary} onPress={() => router.push('/session')} accessibilityRole="button">
-              <Text style={s.primaryText}>▶  {live ? 'Resume session' : 'Continue in session mode'}</Text>
+              <Text style={s.primaryText}>▶  {live ? 'Resume workout' : 'Continue the workout'}</Text>
             </Pressable>
           ))}
           {P.type === 'lift' && (
