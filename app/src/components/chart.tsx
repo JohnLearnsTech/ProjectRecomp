@@ -52,18 +52,43 @@ export const poly = (pts: [number, number][]) => pts.map(([x, y]) => x.toFixed(1
 /** r19 pointValueLabels: alternate above and below, skip any label that would touch another. */
 export function valueLabels(list: { x: number; y: number; v: number }[], f: Frame, minGap: number, fmt: (v: number) => string, c: Palette, endPt?: { x: number; y: number; v: number }) {
   const out: ReactElement[] = [], boxes: { l: number; r: number; t: number; b: number }[] = [];
-  let lastA = -1e9, lastB = -1e9, wantA = true;
-  if (endPt) { const ew = (String(fmt(endPt.v)).length * 7) / 2 + 6; boxes.push({ l: endPt.x - ew - 6, r: endPt.x + ew, t: endPt.y - 15, b: endPt.y + 15 }); }
+  const xsA: number[] = [], xsB: number[] = [];
+  let wantA = true;
+  // The end label sits where endPoint() draws it: pulled in from the right edge, above or below its dot.
+  if (endPt) {
+    const half = (String(fmt(endPt.v)).length * 7 + 6) / 2, ex = Math.max(f.mL + half, Math.min(endPt.x, f.W - 2 - half));
+    const ey = endPt.y > f.mT + 18 ? endPt.y - 9 : endPt.y + 16;
+    boxes.push({ l: ex - half, r: ex + half, t: ey - 11, b: ey + 3 }, { l: endPt.x - 6, r: endPt.x + 6, t: endPt.y - 6, b: endPt.y + 6 });
+  }
   const fits = (bx: (typeof boxes)[0]) => boxes.every((o) => !(bx.l < o.r + 2 && bx.r > o.l - 2 && bx.t < o.b && bx.b > o.t));
-  list.forEach((pt, i) => {
+  // The highest and lowest days are labelled first, so a busy stretch never crowds them out.
+  const order = list.map((_, i) => i);
+  if (list.length > 2) {
+    const hiI = order.reduce((a, b) => (list[b].v > list[a].v ? b : a)), loI = order.reduce((a, b) => (list[b].v < list[a].v ? b : a));
+    order.sort((a, b) => (+(b === hiI) * 2 + +(b === loI)) - (+(a === hiI) * 2 + +(a === loI)) || a - b);
+  }
+  const near = (xs: number[], x: number) => xs.some((o) => Math.abs(o - x) < minGap);
+  order.forEach((i) => {
+    const pt = list[i];
     const txt = String(fmt(pt.v)), w = txt.length * 6.2 + 4;
     const topRoom = pt.y > f.mT + 16, botRoom = pt.y < f.mT + f.ih - 14;
-    const boxAt = (up: boolean) => { const ty = up ? pt.y - 9 : pt.y + 15; return { l: pt.x - w / 2, r: pt.x + w / 2, t: ty - 9, b: ty + 2 }; };
-    const okA = topRoom && pt.x - lastA >= minGap && fits(boxAt(true)), okB = botRoom && pt.x - lastB >= minGap && fits(boxAt(false));
-    let above: boolean;
-    if (wantA && okA) above = true; else if (!wantA && okB) above = false; else if (okA) above = true; else if (okB) above = false; else return;
-    boxes.push(boxAt(above)); if (above) lastA = pt.x; else lastB = pt.x; wantA = !above;
-    out.push(<Halo key={'vl' + i} x={pt.x} y={above ? pt.y - 9 : pt.y + 15} fill={c.ink2} halo={c.surface} size={10} w={3} family={font.semibold} text={txt} />);
+    // Kept inside the plot, clear of the axis numbers on the left and the card's edge on the right.
+    const cx = (dx: number) => Math.max(f.mL + w / 2 + 2, Math.min(pt.x + dx, f.W - 2 - w / 2));
+    const boxAt = (up: boolean, x: number) => { const ty = up ? pt.y - 9 : pt.y + 15; return { l: x - w / 2, r: x + w / 2, t: ty - 9, b: ty + 2 }; };
+    // Above or below the dot, alternating; if neither fits, slide it sideways before leaving it out.
+    const sides: boolean[] = wantA ? [true, false] : [false, true];
+    let pick: { up: boolean; x: number } | null = null;
+    for (const dx of [0, -w * 0.35, w * 0.35, -w * 0.6, w * 0.6]) {
+      for (const up of sides) {
+        if (up ? !topRoom || near(xsA, pt.x) : !botRoom || near(xsB, pt.x)) continue;
+        const x = cx(dx);
+        if (fits(boxAt(up, x))) { pick = { up, x }; break; }
+      }
+      if (pick) break;
+    }
+    if (!pick) return;
+    boxes.push(boxAt(pick.up, pick.x)); (pick.up ? xsA : xsB).push(pt.x); wantA = !pick.up;
+    out.push(<Halo key={'vl' + i} x={pick.x} y={pick.up ? pt.y - 9 : pt.y + 15} fill={c.ink2} halo={c.surface} size={10} w={3} family={font.semibold} text={txt} />);
   });
   return out;
 }
