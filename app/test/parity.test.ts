@@ -413,3 +413,13 @@ test('chicken pieces are curry pieces on the bone, and small or large changes a 
   assert.match(F.tableMatch('200 g chicken breast')!.label, /^Chicken breast/);
   assert.equal(F.tableMatch('1 large apple')!.grams, Math.round(F.tableMatch('1 apple')!.grams * 1.4));
 });
+
+test('pieces of a food saved as a plate are bite-sized pieces, not plates', () => {
+  const idx = F.buildFoodIndex([{ n: 'Boneless chicken kabab (deep-fried, restaurant plate)', k: ['boneless kabab'], per: '100g', g: 150, v: [250, 20, 9, 15, 0.5] }]);
+  const r = F.tableMatch('5 small pieces chicken boneless kabab', idx)!;
+  assert.equal(r.grams, 90);
+  assert.equal(Math.round(r.kcal), 225);
+  assert.equal(F.tableMatch('5 pieces boneless kabab', idx)!.grams, 150);
+  assert.equal(F.tableMatch('2 boneless kabab', idx)!.grams, 300);
+  assert.equal(F.tableMatch('200 g boneless kabab pieces', idx)!.grams, 200);
+});

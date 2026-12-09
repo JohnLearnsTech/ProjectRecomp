@@ -70,6 +70,13 @@ export function tableMatch(p: string, index: Indexed[] = BUILTIN) {
   const f = matchFood(/\bchicken\s+(?:pieces?|pcs?)\b/i.test(p) ? 'chicken piece' : it.name, index);
   if (!f) return null;
   const size = p.match(/\b(small|large|big)\b/i)?.[1].toLowerCase();
+  // "5 small pieces" of a food whose serving is a plate or a bowl: a piece is a bite-sized piece,
+  // not a plate. Small (an inch or two) ~18 g, a piece ~30 g, large ~45 g.
+  if (it.grams == null && it.count != null && /\b(pieces?|pcs?|bites?|chunks?|cubes?)\b/i.test(p) && f.g > 60 && !/\b(piece|pc|each)\b/i.test(f.n)) {
+    const g = size === 'small' ? 18 : size ? 45 : 30;
+    const r = fromEntry(it, { ...f, per: '100g', g, v: f.per === 'unit' ? f.v.map((x) => (x * 100) / f.g) as FoodDef['v'] : f.v });
+    return { ...r, label: r.label + ' · ' + (size ? (size === 'big' ? 'large' : size) + ' pieces' : 'pieces') };
+  }
   if (!size || it.grams != null) return fromEntry(it, f);
   const r = fromEntry(it, { ...f, g: Math.round(f.g * (size === 'small' ? 0.7 : 1.4)) });
   return { ...r, label: r.label + ' · ' + (size === 'big' ? 'large' : size) };
