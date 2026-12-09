@@ -14,7 +14,7 @@ import { aiMessage } from '../../../domain/ai';
 import { estimateRows, hasKey, reEstimate } from '../../../lib/ai';
 import { handOffToClaude } from '../../../lib/connector';
 import { ScreenHeader } from '../../../components/ScreenHeader';
-import { addKey, d, shortDate } from '../../../domain/dates';
+import { addKey, d, shortDate, trimNum } from '../../../domain/dates';
 import { foodName, foodTotals, fqQty, mealKcal, mealSig, recentMeals, shortFoodLabel } from '../../../domain/food';
 import type { FoodRow } from '../../../domain/types';
 import { useDays } from '../../../lib/days';
@@ -383,6 +383,33 @@ function EditRow({ row, keyed, cuisine, meals, day, onClose, onDone }: { row: Ro
   const [note, setNote] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [snap, setSnap] = useState<Record<string, string> | null>(null);
+  // The weight. Changing it (here, or the grams written in the description) scales every number
+  // with it: the food is the same, there is just more or less of it.
+  const [wt, setWt] = useState(row.grams != null ? trimNum(row.grams) : '');
+  const per = useRef<Record<string, number> | null>(row.grams ? Object.fromEntries(FIELDS.map(([k]) => [k, +row[k] / row.grams!])) : null);
+  const scaleTo = (txt: string) => {
+    setWt(txt);
+    const g = Number(txt.replace(',', '.'));
+    if (!per.current || !(g > 0)) return;
+    setV(Object.fromEntries(FIELDS.map(([k]) => [k, k === 'kcal' ? String(Math.round(per.current![k] * g)) : trimNum(Math.round(per.current![k] * g * 10) / 10)])));
+  };
+  // "(5 × 18 g = 90 g)" → "(60 g)": the last weight in the description's brackets.
+  const GRAMS_RX = /\(([^()]*?)(\d+(?:[.,]\d+)?)\s*g\)/;
+  const onLabel = (t: string) => {
+    setLabel(t);
+    const m = t.match(GRAMS_RX), g = m ? m[2].replace(',', '.') : null;
+    if (g && per.current && Number(g) > 0 && Number(g) !== Number(wt)) scaleTo(g);
+  };
+  const onWeight = (t: string) => {
+    scaleTo(t);
+    const g = Number(t.replace(',', '.'));
+    if (g > 0 && GRAMS_RX.test(label)) setLabel((l) => l.replace(GRAMS_RX, `(${trimNum(g)} g)`));
+  };
+  const onNum = (k: string, x: string) => {
+    setV((o) => ({ ...o, [k]: x }));
+    const g = Number(wt), n = Number(x.replace(',', '.'));
+    if (per.current && g > 0 && Number.isFinite(n)) per.current = { ...per.current, [k]: n / g };
+  };
   const save = async () => {
     const num: Record<string, number> = {};
     for (const [k, l] of FIELDS) {
@@ -391,12 +418,17 @@ function EditRow({ row, keyed, cuisine, meals, day, onClose, onDone }: { row: Ro
       num[k] = x;
     }
     if (row.src === 'none' && !num.kcal && !num.p) return setNote('Enter at least calories or protein.');
-    const changed = FIELDS.some(([k]) => num[k] !== +row[k]);
+    const g = wt.trim() === '' ? null : Number(wt.replace(',', '.'));
+    if (g != null && !(g > 0 && g <= 5000)) return setNote('Weight looks off.');
+    // Only the weight changed (the numbers just followed it): still the same food and source.
+    const scaledOnly = g != null && row.grams != null && g !== row.grams
+      && FIELDS.every(([k]) => Math.abs(num[k] - (+row[k] * g) / row.grams!) <= (k === 'kcal' ? 1 : 0.1));
+    const changed = !scaledOnly && FIELDS.some(([k]) => Math.abs(num[k] - +row[k]) > 1e-9);
     // Still exactly what Claude filled in: an estimate, not yours (r19 edClaudeSnap).
     const fromClaude = !!snap && FIELDS.every(([k]) => v[k] === snap[k]);
     try {
       await db.updateFood(row.id, {
-        label: label.trim() || row.label, kcal: num.kcal, protein_g: num.p, carbs_g: num.c, fat_g: num.f, fiber_g: num.fib,
+        label: label.trim() || row.label, ...(g != null ? { grams: g } : {}), kcal: num.kcal, protein_g: num.p, carbs_g: num.c, fat_g: num.f, fiber_g: num.fib,
         source: fromClaude ? 'claude' : changed || row.src === 'none' ? 'you' : (row.src as db.FoodSource),
       });
       if (meal != null && meal !== row.meal) await db.moveFood(row.id, day, meal);
@@ -410,13 +442,16 @@ function EditRow({ row, keyed, cuisine, meals, day, onClose, onDone }: { row: Ro
       const e = await reEstimate(row.raw || label, cuisine);
       if (!e) { setNote('Nothing came back that could be read. Try describing it more plainly.'); return; }
       const nv = { kcal: String(Math.round(e.kcal)), p: String(e.p), c: String(e.c), f: String(e.f), fib: String(e.fib) };
-      setV(nv); setSnap(nv); setLabel(e.label || label); setNote('Filled in. Press Save row to keep it.');
+      setV(nv); setSnap(nv); setLabel(e.label || label);
+      // The new numbers are for the weight in Claude's description if it gives one, else this one.
+      const m = (e.label || '').match(GRAMS_RX), g = m ? Number(m[2].replace(',', '.')) : Number(wt);
+      if (g > 0) { setWt(trimNum(g)); per.current = Object.fromEntries(FIELDS.map(([k]) => [k, Number(nv[k as keyof typeof nv]) / g])); } setNote('Filled in. Press Save row to keep it.');
     } catch (e) { setNote(aiMessage(e)); } finally { setAsking(false); }
   };
   const box = (k: string, l: string) => (
     <View key={k} style={{ width: '18%', flexGrow: 1, gap: 4 }}>
       <Text style={{ fontFamily: font.bold, fontSize: 11, color: c.ink2 }}>{l}</Text>
-      <TextInput style={[s.input, { minHeight: 42, paddingHorizontal: 8 }]} keyboardType="decimal-pad" value={v[k]} onChangeText={(x) => setV((o) => ({ ...o, [k]: x }))} accessibilityLabel={l} />
+      <TextInput style={[s.input, { minHeight: 42, paddingHorizontal: 8 }]} keyboardType="decimal-pad" value={v[k]} onChangeText={(x) => onNum(k, x)} accessibilityLabel={l} />
     </View>
   );
   return (
@@ -424,8 +459,14 @@ function EditRow({ row, keyed, cuisine, meals, day, onClose, onDone }: { row: Ro
       <Text style={{ fontFamily: font.bold, fontSize: 11, color: c.muted }}>Editing this row</Text>
       <View style={{ gap: 4 }}>
         <Text style={{ fontFamily: font.bold, fontSize: 11, color: c.ink2 }}>What it was</Text>
-        <TextInput style={s.input} value={label} onChangeText={setLabel} accessibilityLabel="What it was" />
+        <TextInput style={s.input} value={label} onChangeText={onLabel} accessibilityLabel="What it was" />
       </View>
+      {per.current && (
+        <View style={{ gap: 4 }}>
+          <Text style={{ fontFamily: font.bold, fontSize: 11, color: c.ink2 }}>Weight, g · the numbers follow it</Text>
+          <TextInput style={[s.input, { maxWidth: 140 }]} keyboardType="decimal-pad" value={wt} onChangeText={onWeight} accessibilityLabel="Weight in grams" />
+        </View>
+      )}
       {row.meal != null && (
         <View style={{ gap: 4 }}>
           <Text style={{ fontFamily: font.bold, fontSize: 11, color: c.ink2 }}>Meal</Text>
