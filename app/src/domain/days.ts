@@ -180,7 +180,14 @@ export function makeDays({ entries, engine, MAXDAY, habits, bands }: DaysCtx) {
   }
 
   // ── nudge ──
-  const dayActive = (k: string) => { const e = entries[k]; if (!e) return false; return !!((e.checks && e.checks.train) || anySets(e) || (+(e.steps ?? 0) || 0) >= WALK_MIN); };
+  // A walk logged on a walk habit counts like steps: the missed-session nudge asks for a ten-minute walk,
+  // and its "Log a walk" button opens the sheet where that habit sits, so logging it there must clear the nudge.
+  const walkLogged = (e: DayEntry) => !!e.habits && habits.some((h) => {
+    if (!tracksSteps(h)) return false;
+    const v = +(e.habits![h.id] ?? 0) || 0;
+    return h.unit === 'min' ? v >= 10 : h.unit === 'h' ? v >= 1 / 6 : h.unit === 'steps' ? v >= WALK_MIN : v >= 1;
+  });
+  const dayActive = (k: string) => { const e = entries[k]; if (!e) return false; return !!((e.checks && e.checks.train) || anySets(e) || (+(e.steps ?? 0) || 0) >= WALK_MIN || walkLogged(e)); };
   function missStats() {
     const upto = Math.min(TOTAL - 1, diffDays(base, d(MAXDAY)));
     let lastActive = -1;

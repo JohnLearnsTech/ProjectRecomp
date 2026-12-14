@@ -282,13 +282,16 @@ test('habits, consistency and weight stats match r19 on random histories', () =>
       }
       assert.equal(D.habitsHitPct(), ctx.habitsHitPct());
       assert.deepEqual(D.streaks(), clone(ctx.streaks()), 'streaks ' + MAXDAY);
-      assert.deepEqual(D.missStats(), clone(ctx.missStats()), 'miss ' + MAXDAY);
+      // r19 ignored walk habits when deciding a day was active; the app counts them on purpose
+      // (see walkLogged), so parity is checked on the same history without the walk-type habits.
+      const Dnw = DY.makeDays({ entries, engine, MAXDAY, habits: habitsDef.filter((h) => !DY.tracksSteps(h)), bands: null });
+      assert.deepEqual(Dnw.missStats(), clone(ctx.missStats()), 'miss ' + MAXDAY);
       for (let i = -3; i < 88; i++) {
         const k = new Date(Date.UTC(2026, 8, 1 + i)).toISOString().slice(0, 10);
         assert.equal(D.dayState(k), ctx.dayState(k), 'dayState ' + k);
         assert.equal(D.dotState(k), ctx.dotState(k), 'dot ' + k);
         assert.deepEqual(D.dayScore(k), clone(ctx.dayScore(k)), 'score ' + k);
-        assert.equal(D.dayActive(k), ctx.dayActive(k));
+        assert.equal(Dnw.dayActive(k), ctx.dayActive(k));
         for (const it of D.calItems()) {
           assert.equal(D.itemState(it.id, k), ctx.itemState(it.id, k), `item ${it.id} ${k}`);
           assert.equal(D.itemValTxt(it.id, k), ctx.itemValTxt(it.id, k).replace(/\u00b7/g, '\u00b7'), `itemVal ${it.id} ${k}`);
@@ -422,4 +425,16 @@ test('pieces of a food saved as a plate are bite-sized pieces, not plates', () =
   assert.equal(F.tableMatch('5 pieces boneless kabab', idx)!.grams, 150);
   assert.equal(F.tableMatch('2 boneless kabab', idx)!.grams, 300);
   assert.equal(F.tableMatch('200 g boneless kabab pieces', idx)!.grams, 200);
+});
+
+test('a logged walk habit counts as an active day for the missed-session nudge', () => {
+  const g = goal({ type: 'lose', start: '2026-09-01', due: '2026-11-23', trainStart: null, startKg: 82, targetKg: 76 });
+  const engine = P.makeEngine(g, { equip: 'gym', days: 3 }, null, 82);
+  const walk: DY.HabitDef = { id: 'walk', name: 'Walk', type: 'build', unit: 'min', goal: 20, step: 5 };
+  const read: DY.HabitDef = { id: 'r', name: 'Read', type: 'build', unit: 'pages', goal: 10, step: 5 };
+  const D = (e: DY.Entries) => DY.makeDays({ entries: e, engine, MAXDAY: '2026-10-20', habits: [walk, read], bands: null });
+  assert.equal(D({ '2026-10-20': { habits: { walk: 10 } } }).dayActive('2026-10-20'), true);
+  assert.equal(D({ '2026-10-20': { habits: { walk: 5 } } }).dayActive('2026-10-20'), false);
+  assert.equal(D({ '2026-10-20': { habits: { r: 30 } } }).dayActive('2026-10-20'), false);
+  assert.equal(D({ '2026-10-20': { habits: { walk: 15 } } }).missStats().since, 0);
 });
