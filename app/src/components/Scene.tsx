@@ -27,7 +27,11 @@ const ART: Record<Light, Record<'sky' | 'far' | 'mist' | 'mid' | 'near', number>
 const SKY = skyJson as unknown as { stars: [number, number, number, number][]; lines: [string, [number, number][]][] };
 const AW = scenes.w, AH = scenes.h;
 /** How far each layer reaches past the screen's edges, so a tilt never shows a gap. */
-const OVER = 34;
+// Layers reach past the screen's edges by this much, so the deepest shift never shows an edge.
+const OVER = 52;
+/** How far each layer moves at full tilt, in points: the nearer, the more. Vertical moves are smaller. */
+const DEPTH = { sky: 6, stars: 12, far: 18, mist: 24, mid: 32, near: 46 };
+const VY = 0.45;
 
 // ── Motion helpers ──
 let reduce = false;
@@ -74,25 +78,35 @@ function Breathe({ stageId, ms, delay, lo = 0.3, children }: { stageId: object; 
   return <Animated.View pointerEvents="none" renderToHardwareTextureAndroid style={[StyleSheet.absoluteFill, { opacity: v }]}>{children}</Animated.View>;
 }
 
-/** The phone's tilt, smoothed, as two values from -1 to 1. Off when reduce-motion is on. */
+/** The phone's tilt, as two values from -1 to 1, following the phone as it moves.
+ * The sensor is read 60 times a second and each reading is set straight onto the (native) values,
+ * lightly smoothed to take out the sensor's own shake. No eased glide per reading: those restarted
+ * every few frames, which lagged behind the hand and stuttered. Where the phone is held counts as
+ * level and follows the hold slowly (about 8 s), so a tilt stays a tilt but a new resting angle
+ * settles. Off when reduce-motion is on. */
+const RANGE = 0.3; // radians of tilt (about 17°) for the full shift
 function useTilt(stageId: object) {
   const x = useRef(new Animated.Value(0)).current, y = useRef(new Animated.Value(0)).current;
   useWhileOnTop(stageId, () => {
-    let alive = true, sub: { remove: () => void } | null = null, bx: number | null = null, by = 0, lx = 0, ly = 0;
-    const go = (v: Animated.Value, to: number) => Animated.timing(v, { toValue: to, duration: 160, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    let alive = true, sub: { remove: () => void } | null = null;
+    let bx: number | null = null, by = 0, fx = 0, fy = 0, sx = 0, sy = 0, last = 0;
+    // Run once on the native driver, so every setValue below goes straight to the UI thread.
+    Animated.parallel([x, y].map((v) => Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true }))).start();
     DeviceMotion.isAvailableAsync().then((ok) => {
       if (!ok || !alive) return;
-      DeviceMotion.setUpdateInterval(80);
+      DeviceMotion.setUpdateInterval(16);
       sub = DeviceMotion.addListener((m) => {
         const r = m.rotation; if (!r || r.gamma == null || r.beta == null) return;
-        // Measured against how the phone is usually held: the rest position follows the hold slowly,
-        // so a tilt shows and then settles, whatever the angle or the platform's sign conventions.
+        const now = Date.now(), dt = last ? Math.min(100, now - last) : 16; last = now;
         if (bx == null) { bx = r.gamma; by = r.beta; }
-        bx += (r.gamma - bx) * 0.02; by += (r.beta - by) * 0.02;
-        const tx = Math.max(-1, Math.min(1, (r.gamma - bx) / 0.35)), ty = Math.max(-1, Math.min(1, (r.beta - by) / 0.35));
-        // Only move when it is visible; each move runs on the native thread.
-        if (Math.abs(tx - lx) > 0.02) { lx = tx; go(x, tx); }
-        if (Math.abs(ty - ly) > 0.02) { ly = ty; go(y, ty); }
+        const follow = dt / 8000;
+        bx += (r.gamma - bx) * follow; by += (r.beta - by) * follow;
+        const tx = Math.max(-1, Math.min(1, (r.gamma - bx) / RANGE)), ty = Math.max(-1, Math.min(1, (r.beta - by) / RANGE));
+        // Light smoothing: about 50 ms behind the hand, enough to hide sensor noise.
+        const a = Math.min(1, dt / 50);
+        fx += (tx - fx) * a; fy += (ty - fy) * a;
+        if (Math.abs(fx - sx) > 0.002) { sx = fx; x.setValue(fx); }
+        if (Math.abs(fy - sy) > 0.002) { sy = fy; y.setValue(fy); }
       });
     }).catch(() => {});
     return () => { alive = false; sub?.remove(); };
@@ -132,15 +146,15 @@ function Layers({ stageId, light, W, H, tilt, now, habits, fullMoon }: { stageId
   const drift = useRef(new Animated.Value(0)).current;
   useWhileOnTop(stageId, () => {
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(drift, { toValue: 1, duration: 90000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(drift, { toValue: 0, duration: 90000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(drift, { toValue: 1, duration: 50000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(drift, { toValue: 0, duration: 50000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
     ]));
     loop.start();
     return () => loop.stop();
   }, [drift]);
-  const shift = (k: number) => ({ transform: [{ translateX: Animated.multiply(tilt.x, -k) }, { translateY: Animated.multiply(tilt.y, -k * 0.6) }] });
+  const shift = (k: number) => ({ transform: [{ translateX: Animated.multiply(tilt.x, -k) }, { translateY: Animated.multiply(tilt.y, -k * VY) }] });
   const img = (src: number, top: number, k: number, extra?: object) => (
-    <Animated.View style={[{ position: 'absolute', left: -OVER, top: at(top), width: W + OVER * 2, height: (1 - top) * artH }, shift(k), extra]}>
+    <Animated.View style={[{ position: 'absolute', left: -OVER, top: at(top), width: W + OVER * 2, height: (1 - top) * artH + 24 }, shift(k), extra]}>
       <Image source={src} style={{ width: '100%', height: '100%' }} resizeMode="stretch" fadeDuration={0} />
     </Animated.View>
   );
@@ -163,11 +177,11 @@ function Layers({ stageId, light, W, H, tilt, now, habits, fullMoon }: { stageId
   const lit = fullMoon ? 1 : m?.lit ?? 0;
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={[{ position: 'absolute', left: -OVER, top: -OVER, width: W + OVER * 2, height: H + OVER * 2 }, shift(5)]}>
+      <Animated.View style={[{ position: 'absolute', left: -OVER, top: -OVER, width: W + OVER * 2, height: H + OVER * 2 }, shift(DEPTH.sky)]}>
         <Image source={ART[light].sky} style={{ width: '100%', height: '100%' }} resizeMode="stretch" fadeDuration={0} />
       </Animated.View>
       {sky && (
-        <Animated.View style={[StyleSheet.absoluteFill, shift(9)]}>
+        <Animated.View style={[StyleSheet.absoluteFill, shift(DEPTH.stars)]}>
           <Svg width={W} height={H}>
             <G stroke="#C9D3F2" strokeOpacity={0.055} strokeWidth={0.6} fill="none">{sky.lines.map((pts, i) => <Polyline key={i} points={pts} />)}</G>
             {m?.ok && (
@@ -192,12 +206,12 @@ function Layers({ stageId, light, W, H, tilt, now, habits, fullMoon }: { stageId
           ))}
         </Animated.View>
       )}
-      {img(ART[light].far, L.far, 11)}
-      {img(ART[light].mist, L.mist, 7, { transform: [{ translateX: Animated.add(Animated.multiply(drift, 30), Animated.multiply(tilt.x, -14)) }, { translateY: Animated.multiply(tilt.y, -8) }] })}
-      {img(ART[light].mid, L.mid, 18)}
-      {img(ART[light].near, L.near, 28)}
+      {img(ART[light].far, L.far, DEPTH.far)}
+      {img(ART[light].mist, L.mist, 7, { transform: [{ translateX: Animated.add(Animated.multiply(drift, 26), Animated.multiply(tilt.x, -DEPTH.mist)) }, { translateY: Animated.multiply(tilt.y, -DEPTH.mist * VY) }] })}
+      {img(ART[light].mid, L.mid, DEPTH.mid)}
+      {img(ART[light].near, L.near, DEPTH.near)}
       {(light === 'dawn' || light === 'day') && habits.length > 0 && (
-        <Animated.View style={[StyleSheet.absoluteFill, shift(28)]}>
+        <Animated.View style={[StyleSheet.absoluteFill, shift(DEPTH.near)]}>
           <Svg width={W} height={H}>
             {habits.slice(0, 6).map((f, i) => {
               const x = W * (0.12 + i * (0.76 / Math.max(1, habits.slice(0, 6).length - 1 || 1))), y = at(L.near) + 30, top = y - 30;

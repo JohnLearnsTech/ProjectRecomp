@@ -88,7 +88,6 @@ let nudgeOff: string | null = (() => { try { return localStorage.getItem('goa:nu
 export function Nudge() {
   const { real, maxDay, setDay } = useRecomp();
   const { D, loaded } = useDays();
-  const { c, s } = useTheme('move');
   if (!loaded || nudgeOff === real) return null;
   const m = D.missStats();
   if (!(m.run >= 2 || m.since >= 3)) return null;
@@ -98,21 +97,25 @@ export function Nudge() {
   const msg = !hard ? "You've skipped a couple. Don't aim for the whole session: one ten-minute walk today puts you back on the board."
     : m.since >= 8 || m.run >= 7 ? 'This is the gap the plan warned about. The fix is not a better week. It is the next ten minutes. Shoes on, out the door, that’s the win.'
     : 'This is becoming the pattern. Forget the full plan for today, just get outside for ten minutes and log it. Starting again costs one walk.';
+  return <NudgeCard hard={hard} count={count} lab={lab} msg={msg} onLog={() => { setDay(maxDay); router.push('/quick'); }}
+    onHide={() => { nudgeOff = real; try { localStorage.setItem('goa:nudgeoff', real); } catch { /* ignore */ } setDay(maxDay); }} />;
+}
+
+/** The tip's panel sits under the whole row, full width, not inside the slot between the count and the button. */
+function NudgeCard({ hard, count, lab, msg, onLog, onHide }: { hard: boolean; count: number; lab: string; msg: string; onLog: () => void; onHide: () => void }) {
+  const { c, s } = useTheme('move');
+  const tip = useInfo(msg, 'Why this matters');
   return (
     <View style={{ backgroundColor: hard ? c.warnSoft : c.surface, borderRadius: 16, padding: 14, gap: 8, borderLeftWidth: 4, borderLeftColor: c.warn }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Text style={{ fontFamily: font.bold, fontSize: 24, color: c.warn }}>{count}</Text>
         <Text style={s.body}>{lab}</Text>
-        <View style={{ flex: 1 }}><NudgeTip text={msg} /></View>
-        <Pressable onPress={() => { setDay(maxDay); router.push('/quick'); }} style={[s.outline, { minHeight: 40 }]}><Text style={s.outlineText}>Log a walk</Text></Pressable>
-        <Pressable onPress={() => { nudgeOff = real; try { localStorage.setItem('goa:nudgeoff', real); } catch { /* ignore */ } setDay(maxDay); }}
-          accessibilityLabel="Hide until tomorrow" hitSlop={8}><Text style={{ fontSize: 18, color: c.ink2 }}>×</Text></Pressable>
+        {tip.button}
+        <View style={{ flex: 1 }} />
+        <Pressable onPress={onLog} style={[s.outline, { minHeight: 40 }]}><Text style={s.outlineText}>Log a walk</Text></Pressable>
+        <Pressable onPress={onHide} accessibilityLabel="Hide until tomorrow" hitSlop={8}><Text style={{ fontSize: 18, color: c.ink2 }}>×</Text></Pressable>
       </View>
+      {tip.panel}
     </View>
   );
-}
-
-function NudgeTip({ text }: { text: string }) {
-  const tip = useInfo(text, 'Why this matters');
-  return <View style={{ gap: 8 }}><View style={{ flexDirection: 'row' }}>{tip.button}</View>{tip.panel}</View>;
 }
