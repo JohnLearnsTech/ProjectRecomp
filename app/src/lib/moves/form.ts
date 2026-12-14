@@ -2,7 +2,7 @@
 // and their sources); `check` measures the drawn figure through the movement and lists every rule
 // it breaks. test/moves.test.ts runs it over the whole library, so a drawing with unsafe form
 // can't ship.
-import { between, solve, type Geo, type P } from './rig';
+import { between, poseAt, solve, type Geo, type P } from './rig';
 import type { Move } from './scene';
 
 type S = 'N' | 'F';
@@ -532,7 +532,7 @@ function pushArms(c: Ctx, need: (ok: boolean, msg: string) => void) {
 export function check(m: Move & { fam?: string; one?: boolean }): string[] {
   const out: string[] = [];
   const T = Array.from({ length: 11 }, (_, i) => i / 10);
-  const poses = T.map((t) => between(m.a, m.b, t));
+  const poses = T.map((t) => poseAt(m.a, m.b, m.m, t));
   const fr = poses.map(solve);
   const front = m.a.v === 'f';
   const need = (ok: boolean, msg: string) => { if (!ok && !out.includes(msg)) out.push(msg); };

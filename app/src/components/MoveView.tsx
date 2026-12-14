@@ -6,7 +6,7 @@ import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import R, { cancelAnimation, Easing, useAnimatedProps, useDerivedValue, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';
 import { moveFor } from '../lib/moves/library';
-import { between, phase, solve, type Geo } from '../lib/moves/rig';
+import { phase, poseAt, solve, type Geo } from '../lib/moves/rig';
 import { build, colorsFrom, fitY, type El, type Move } from '../lib/moves/scene';
 import { font, useTheme } from '../lib/theme';
 
@@ -46,16 +46,16 @@ function AnimEl({ e, geo }: { e: El; geo: SharedValue<Geo> }) {
 function Player({ m, playing }: { m: Move; playing: boolean }) {
   const col = useColors();
   const els = useMemo(() => build(m, col), [m, col]);
-  const dy = useMemo(() => fitY(m, (t) => solve(between(m.a, m.b, t))), [m]);
+  const dy = useMemo(() => fitY(m, (t) => solve(poseAt(m.a, m.b, m.m, t))), [m]);
   const t = useSharedValue(0);
-  const { a, b } = m, hold = m.hold ?? 0.12, ms = (m.dur ?? 3) * 1000;
+  const { a, b, m: mid } = m, hold = m.hold ?? 0.12, ms = (m.dur ?? 3) * 1000;
   useEffect(() => {
     if (!playing) { cancelAnimation(t); return; }
     t.value = 0;
     t.value = withRepeat(withTiming(1, { duration: ms, easing: Easing.linear }), -1, false);
     return () => cancelAnimation(t);
   }, [playing, ms, t]);
-  const geo = useDerivedValue(() => solve(between(a, b, phase(t.value, hold))));
+  const geo = useDerivedValue(() => solve(poseAt(a, b, mid, phase(t.value, hold))));
   return (
     <Svg viewBox="0 0 300 200" width="100%" height="100%">
       <Rect width={300} height={200} fill={col.bg} />
@@ -68,7 +68,7 @@ function Still({ m, room = true, crop }: { m: Move; room?: boolean; crop?: boole
   const col = useColors();
   const g = useMemo(() => solve(m.b), [m]);
   const els = useMemo(() => build(m, col, room), [m, col, room]);
-  const dy = useMemo(() => fitY(m, (t) => solve(between(m.a, m.b, t))), [m]);
+  const dy = useMemo(() => fitY(m, (t) => solve(poseAt(m.a, m.b, m.m, t))), [m]);
   // A thumbnail crops to a square around the figure.
   const box = useMemo(() => {
     if (!crop) return '0 0 300 200';

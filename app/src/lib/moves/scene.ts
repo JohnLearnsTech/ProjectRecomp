@@ -29,7 +29,7 @@ export type Prop =
   | { k: 'cable'; from: P; to: Hand | 'NF' }
   | { k: 'bar'; o: 'end' | 'h'; plates?: boolean }; // a bar held in both hands; plates: a loaded barbell
 
-export type Move = { a: Pose; b: Pose; props?: Prop[]; /** form family, see FORM.md */ fam?: string; /** only the near arm works */ one?: boolean; /** share of the cycle held at the end */ hold?: number; /** seconds per repetition */ dur?: number };
+export type Move = { a: Pose; b: Pose; /** a middle pose, for a path that isn't a straight blend */ m?: Pose; props?: Prop[]; /** form family, see FORM.md */ fam?: string; /** only the near arm works */ one?: boolean; /** share of the cycle held at the end */ hold?: number; /** seconds per repetition */ dur?: number };
 
 export type Colors = {
   bg: string; glow: string; mat: string; top: string; topFar: string; legs: string; legsFar: string;

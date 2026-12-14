@@ -146,6 +146,13 @@ export function between(a: Pose, b: Pose, t: number): Pose {
   };
 }
 
+/** The pose t of the way through a movement, passing through an optional middle pose. */
+export function poseAt(a: Pose, b: Pose, mid: Pose | undefined, t: number): Pose {
+  'worklet';
+  if (!mid) return between(a, b, t);
+  return t < 0.5 ? between(a, mid, t * 2) : between({ ...mid, v: a.v, kN: a.kN, kF: a.kF, eN: a.eN, eF: a.eF }, b, t * 2 - 1);
+}
+
 /** Time through one repetition (0-1) to how far into the movement the body is: rest at the start,
  * ease to the end, hold there, ease back. A stretch holds its end longer. */
 export function phase(x: number, hold: number): number {
