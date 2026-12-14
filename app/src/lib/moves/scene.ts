@@ -4,12 +4,19 @@
 import type { Geo, P, Pose } from './rig';
 
 type Hand = 'N' | 'F';
+type Joint = 'hip' | 'kneeN' | 'kneeF' | 'ankN' | 'ankF' | 'elbN' | 'wriN' | 'shN';
 export type Prop =
   | { k: 'chair'; x: number; back?: 1 | -1; h?: number } // x: front edge of the seat; back: which side the backrest is (-1 left)
   | { k: 'bench'; x1: number; x2: number; h: number }
   | { k: 'box'; x1: number; x2: number; h: number }
   | { k: 'counter'; x1: number; x2: number; h: number }
-  | { k: 'wall'; x: number }
+  | { k: 'wall'; x: number; side?: -1 } // side -1: the wall is to the left of x
+  | { k: 'slab'; a: P; b: P; w?: number; c?: 'wood' | 'dark' | 'metal' } // a pad, angled bench or rail
+  | { k: 'knob'; at: P } // an anchor point for a band or cable
+  | { k: 'grip'; at: Hand | 'NF' } // a machine or cable handle
+  | { k: 'roll'; from: Joint; to: Joint; f: number; side: number; r?: number } // a machine roller pad on a limb
+  | { k: 'sole'; at: Hand } // a platform under the foot (leg press)
+  | { k: 'back'; off: number; from: number; to: number; w?: number } // a pad that moves with the back (hack squat)
   | { k: 'door'; x: number }
   | { k: 'pad'; x: number; y: number; w: number; h: number } // a machine's seat or pad
   | { k: 'frame'; x: number; top: number } // a cable machine's upright, pulley at the top
@@ -18,7 +25,7 @@ export type Prop =
   | { k: 'cable'; from: P; to: Hand | 'NF' }
   | { k: 'bar'; o: 'end' | 'h'; plates?: boolean }; // a bar held in both hands; plates: a loaded barbell
 
-export type Move = { a: Pose; b: Pose; props?: Prop[]; /** share of the cycle held at the end */ hold?: number; /** seconds per repetition */ dur?: number };
+export type Move = { a: Pose; b: Pose; props?: Prop[]; /** form family, see FORM.md */ fam?: string; /** only the near arm works */ one?: boolean; /** share of the cycle held at the end */ hold?: number; /** seconds per repetition */ dur?: number };
 
 export type Colors = {
   bg: string; glow: string; mat: string; top: string; topFar: string; legs: string; legsFar: string;
@@ -53,7 +60,11 @@ function furniture(p: Prop, c: Colors): El[] {
     case 'bench': return [rect(c.wood, p.x1, FLOOR - p.h, p.x2 - p.x1, 8), rect(c.woodDark, p.x1 + 8, FLOOR - p.h + 6, 5, p.h - 6, 1), rect(c.woodDark, p.x2 - 13, FLOOR - p.h + 6, 5, p.h - 6, 1)];
     case 'box':
     case 'counter': return [rect(p.k === 'box' ? c.wood : c.woodDark, p.x1, FLOOR - p.h, p.x2 - p.x1, p.h, 4), rect(c.wood, p.x1 - 3, FLOOR - p.h, p.x2 - p.x1 + 6, 6, 2)];
-    case 'wall': return [rect(c.wood, p.x, 0, 300 - p.x, FLOOR, 0), rect(c.woodDark, p.x, 0, 4, FLOOR, 0)];
+    case 'wall': return p.side === -1
+      ? [rect(c.wood, 0, 0, p.x, FLOOR, 0), rect(c.woodDark, p.x - 4, 0, 4, FLOOR, 0)]
+      : [rect(c.wood, p.x, 0, 300 - p.x, FLOOR, 0), rect(c.woodDark, p.x, 0, 4, FLOOR, 0)];
+    case 'slab': return [{ t: 'line', a: { stroke: p.c === 'metal' ? c.metal : p.c === 'wood' ? c.wood : c.woodDark, strokeWidth: p.w ?? 10, strokeLinecap: 'round', x1: p.a[0], y1: p.a[1], x2: p.b[0], y2: p.b[1] } }];
+    case 'knob': return [{ t: 'circle', a: { fill: c.metal, cx: p.at[0], cy: p.at[1], r: 3.5 } }];
     case 'door': return [rect(c.woodDark, p.x, 0, 9, FLOOR, 1)];
     case 'pad': return [rect(c.woodDark, p.x, p.y, p.w, p.h, 5)];
     case 'frame': return [rect(c.metal, p.x - 4, p.top, 8, FLOOR - p.top, 2), { t: 'circle', a: { fill: c.plate, cx: p.x, cy: p.top + 6, r: 6 } }];
@@ -87,6 +98,35 @@ function held(p: Prop, c: Colors): El[] {
       if (to === 'NF') return [seg(c.metal, 1.6, (g) => { 'worklet'; return [from, [(g.wriN[0] + g.wriF[0]) / 2, (g.wriN[1] + g.wriF[1]) / 2]]; })];
       return [seg(c.metal, 1.6, (g) => { 'worklet'; return [from, wri(g, to)]; })];
     }
+    case 'grip': {
+      const at = p.at;
+      return [dot(c.plate, 4.5, (g) => { 'worklet'; return at === 'NF' ? [(g.wriN[0] + g.wriF[0]) / 2, (g.wriN[1] + g.wriF[1]) / 2] : wri(g, at); })];
+    }
+    case 'roll': {
+      const { from, to, f, side } = p, r = p.r ?? 7;
+      return [dot(c.woodDark, r, (g) => {
+        'worklet';
+        const a = g[from], b = g[to], dx = b[0] - a[0], dy = b[1] - a[1], n = Math.sqrt(dx * dx + dy * dy) || 1, o = (r + 5) * side;
+        return [a[0] + dx * f - (dy / n) * o, a[1] + dy * f + (dx / n) * o];
+      })];
+    }
+    case 'sole': {
+      const h = p.at;
+      return [seg(c.metal, 6, (g) => {
+        'worklet';
+        const a = h === 'N' ? g.ankN : g.ankF, t = h === 'N' ? g.toeN : g.toeF, dx = t[0] - a[0], dy = t[1] - a[1], n = Math.sqrt(dx * dx + dy * dy) || 1;
+        const ox = (dy / n) * 7, oy = (-dx / n) * 7; // the side of the sole
+        return [[a[0] - dx * 0.7 + ox, a[1] - dy * 0.7 + oy], [t[0] + dx * 0.5 + ox, t[1] + dy * 0.5 + oy]];
+      })];
+    }
+    case 'back': {
+      const { off, from, to } = p;
+      return [seg(c.woodDark, p.w ?? 12, (g) => {
+        'worklet';
+        const fx = -g.u[1], fy = g.u[0];
+        return [[g.hip[0] + g.u[0] * from - fx * off, g.hip[1] + g.u[1] * from - fy * off], [g.hip[0] + g.u[0] * to - fx * off, g.hip[1] + g.u[1] * to - fy * off]];
+      })];
+    }
     case 'bar':
       if (p.o === 'end') {
         const mid = (g: Geo): P => { 'worklet'; return [(g.wriN[0] + g.wriF[0]) / 2, (g.wriN[1] + g.wriF[1]) / 2]; };
@@ -109,9 +149,12 @@ export function build(m: Move, c: Colors, room = true): El[] {
     out.push({ t: 'path', a: { fill: c.mat, d: `M34 ${FLOOR + 9}L46 ${FLOOR - 1}H254L266 ${FLOOR + 9}Z` } });
   }
   props.forEach((p) => out.push(...furniture(p, c)));
-  const heldEls = props.flatMap((p) => held(p, c));
+  // Pads that move with the body sit behind it; things in the hands go in front.
+  const behind = (p: Prop) => p.k === 'back' || p.k === 'sole' || p.k === 'roll';
+  props.filter(behind).forEach((p) => out.push(...held(p, c)));
+  const heldEls = props.filter((p) => !behind(p)).flatMap((p) => held(p, c));
   // Far arm and leg first (darker), then torso and head, then the near leg and arm.
-  const legW = 16, shinW = 13, upW = 10, foreW = 8.5;
+  const legW = 17, shinW = 13.5, upW = 11, foreW = 9;
   const leg = (far: boolean): El[] => {
     const col = far ? c.legsFar : c.legs, sk = far ? c.skinFar : c.skin;
     return [
@@ -121,37 +164,42 @@ export function build(m: Move, c: Colors, room = true): El[] {
     ];
   };
   const arm = (far: boolean): El[] => {
-    const sk = far ? c.skinFar : c.skin;
+    const sk = far ? c.skinFar : c.skin, shirt = far ? c.topFar : c.top;
     return [
       seg(sk, foreW, (g) => { 'worklet'; return far ? [g.elbF, g.wriF] : [g.elbN, g.wriN]; }),
       seg(sk, upW, (g) => { 'worklet'; return far ? [g.shF, g.elbF] : [g.shN, g.elbN]; }),
-      dot(sk, 4.6, (g) => { 'worklet'; return far ? g.wriF : g.wriN; }),
+      // T-shirt sleeve over the top half of the upper arm.
+      seg(shirt, upW + 4, (g) => {
+        'worklet';
+        const s = far ? g.shF : g.shN, e = far ? g.elbF : g.elbN;
+        return [s, [s[0] + (e[0] - s[0]) * 0.45, s[1] + (e[1] - s[1]) * 0.45]];
+      }),
+      dot(sk, 4.8, (g) => { 'worklet'; return far ? g.wriF : g.wriN; }),
     ];
   };
   const torso: El[] = front ? [
-    seg(c.skin, 9, (g) => { 'worklet'; return [g.sh, g.head]; }),
-    seg(c.skin, 22, (g) => { 'worklet'; return [g.hip, [g.hip[0] + g.u[0] * 30, g.hip[1] + g.u[1] * 30]]; }),
-    seg(c.legs, 24, (g) => { 'worklet'; return [g.hipN, g.hipF]; }),
-    seg(c.top, 26, (g) => { 'worklet'; return [[g.hip[0] + g.u[0] * 22, g.hip[1] + g.u[1] * 22], [g.sh[0] - g.u[0] * 9, g.sh[1] - g.u[1] * 9]]; }),
-    seg(c.top, 9, (g) => { 'worklet'; return [g.shN, g.shF]; }),
+    seg(c.skin, 10, (g) => { 'worklet'; return [g.sh, g.head]; }),
+    seg(c.legs, 26, (g) => { 'worklet'; return [g.hipN, g.hipF]; }),
+    seg(c.top, 32, (g) => { 'worklet'; return [[g.hip[0] + g.u[0] * 8, g.hip[1] + g.u[1] * 8], [g.sh[0] - g.u[0] * 10, g.sh[1] - g.u[1] * 10]]; }),
+    seg(c.top, 12, (g) => { 'worklet'; return [g.shN, g.shF]; }),
   ] : [
-    seg(c.skin, 9, (g) => { 'worklet'; return [g.sh, g.head]; }),
-    seg(c.skin, 22, (g) => { 'worklet'; return [g.hip, [g.hip[0] + g.u[0] * 30, g.hip[1] + g.u[1] * 30]]; }),
-    dot(c.legs, 11, (g) => { 'worklet'; return g.hip; }),
-    seg(c.top, 24, (g) => { 'worklet'; return [[g.hip[0] + g.u[0] * 22, g.hip[1] + g.u[1] * 22], [g.sh[0] - g.u[0] * 8, g.sh[1] - g.u[1] * 8]]; }),
+    seg(c.skin, 10, (g) => { 'worklet'; return [g.sh, g.head]; }),
+    dot(c.legs, 12, (g) => { 'worklet'; return g.hip; }),
+    seg(c.top, 27, (g) => { 'worklet'; return [[g.hip[0] + g.u[0] * 8, g.hip[1] + g.u[1] * 8], [g.sh[0] - g.u[0] * 9, g.sh[1] - g.u[1] * 9]]; }),
   ];
-  // Hair: a cap on the back of the head and a ponytail (front view: on top).
+  // Short hair: a cap over the crown and the back of the head.
   const head: El[] = [
     dot(c.skin, 12, (g) => { 'worklet'; return g.head; }),
-    dot(c.hair, 11.6, (g) => {
+    dot(c.hair, 11.4, (g) => {
       'worklet';
       const fx = -g.u[1], fy = g.u[0];
-      return g.v ? [g.head[0] + g.u[0] * 3, g.head[1] + g.u[1] * 3] : [g.head[0] - fx * 3.6 + g.u[0] * 1.6, g.head[1] - fy * 3.6 + g.u[1] * 1.6];
+      return g.v ? [g.head[0] + g.u[0] * 4, g.head[1] + g.u[1] * 4] : [g.head[0] - fx * 3.2 + g.u[0] * 3.4, g.head[1] - fy * 3.2 + g.u[1] * 3.4];
     }),
-    dot(c.hair, 5.4, (g) => {
+    // Face and ear back in front of the cap, so it reads as hair, not a hood.
+    dot(c.skin, 9.6, (g) => {
       'worklet';
       const fx = -g.u[1], fy = g.u[0];
-      return g.v ? [g.head[0] + g.u[0] * 13, g.head[1] + g.u[1] * 13] : [g.head[0] - fx * 13 + g.u[0] * 3, g.head[1] - fy * 13 + g.u[1] * 3];
+      return g.v ? [g.head[0] - g.u[0] * 2.2, g.head[1] - g.u[1] * 2.2] : [g.head[0] + fx * 2.6 - g.u[0] * 2, g.head[1] + fy * 2.6 - g.u[1] * 2];
     }),
   ];
   if (front) out.push(...leg(false), ...leg(true), ...torso, ...head, ...arm(false), ...arm(true), ...heldEls);
