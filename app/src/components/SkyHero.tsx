@@ -9,7 +9,7 @@ import { useDays } from '../lib/days';
 import { useGame } from '../lib/game';
 import { useRecomp } from '../lib/recomp';
 import { seeded } from '../lib/scene';
-import { font, glass, useTheme } from '../lib/theme';
+import { font, GUTTER, glass, TEXT_INSET, useTheme } from '../lib/theme';
 
 const sparkle = (x: number, y: number, s: number) =>
   `M${x} ${y - s}L${x + s * 0.25} ${y - s * 0.25}L${x + s} ${y}L${x + s * 0.25} ${y + s * 0.25}L${x} ${y + s}L${x - s * 0.25} ${y + s * 0.25}L${x - s} ${y}L${x - s * 0.25} ${y - s * 0.25}Z`;
@@ -20,7 +20,7 @@ export function SkyHero() {
   const { D, loaded } = useDays();
   const { c } = useTheme('body');
   const { width } = useWindowDimensions();
-  const W = Math.min(width, 520) - 40, SKY = 230, HILL = 150;
+  const W = Math.min(width, 520) - 2 * GUTTER, SKY = 230, HILL = 150;
 
   const sky = useMemo(() => {
     if (!g) return null;
@@ -71,7 +71,7 @@ export function SkyHero() {
   const lab = { fontFamily: font.regular, fontSize: 13, color: c.ink2, marginTop: 2 };
   return (
     <View style={{ gap: 14 }}>
-      <View style={{ gap: 8, maxWidth: 320 }}>
+      <View style={{ gap: 8, maxWidth: 320 + 2 * TEXT_INSET, paddingHorizontal: TEXT_INSET }}>
         <Text style={{ fontFamily: font.display, fontSize: 38, letterSpacing: -0.8, color: c.ink }} accessibilityRole="header">Your sky</Text>
         <Text style={{ fontFamily: font.regular, fontSize: 15.5, lineHeight: 23, color: c.ink2 }}>Every day you win becomes a star. Days won in a row gather into a constellation.</Text>
       </View>
@@ -100,7 +100,7 @@ export function SkyHero() {
             <SvgText x={Math.min(W - 40, Math.max(30, ridge.last.x))} y={Math.max(14, ridge.last.y - 10)} textAnchor="middle" fontSize={13} fontFamily={font.medium} fill={c.ink}>{ridge.last.w.toFixed(1)} kg</SvgText>
             <SvgText x={W - 2} y={Math.min(HILL - 6, ridge.end.y + 18)} textAnchor="end" fontSize={12} fontFamily={font.regular} fill={c.ink2}>{engine.G.name || 'Goal'} · {engine.T.TARGET_KG}</SvgText>
           </Svg>
-          <Text style={{ fontFamily: font.regular, fontSize: 13.5, lineHeight: 20, color: c.ink2 }}>The hill is your weight. Its ridge falls as you do; the dotted line is the way still to go.</Text>
+          <Text style={{ fontFamily: font.regular, fontSize: 13.5, lineHeight: 20, color: c.ink2, paddingHorizontal: TEXT_INSET }}>The hill is your weight. Its ridge falls as you do; the dotted line is the way still to go.</Text>
         </View>
       )}
     </View>

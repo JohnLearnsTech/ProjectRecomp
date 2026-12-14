@@ -3,6 +3,12 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { StyleSheet, useColorScheme } from 'react-native';
 import { isDarkPhase, usePhase } from './scene';
 
+/** Space between the screen's edge and the cards, and inside a card. Cards run nearly edge to edge;
+ * titles and loose text keep TEXT_INSET more so they don't sit on the glass's edge. */
+export const GUTTER = 10, PAD = 16, TEXT_INSET = 10;
+/** Width of what sits inside a card, for charts sized in points. */
+export const cardInner = (width: number) => Math.min(width, 520) - 2 * GUTTER - 2 * PAD;
+
 // reference/design/tokens.json plus r19's palettes (Me, Settings, Colour). Multi, the default, gives
 // each kind of thing its own colour (move, food, protein, train, habit, body) and each screen's
 // accent follows its tab. Lime, Cobalt, Violet, Ember and Graphite use one accent everywhere.
@@ -182,7 +188,7 @@ applyFonts(prefs.look);
 
 const makeStyles = (c: Palette, accent: Cat) =>
   StyleSheet.create({
-    screen: { flexGrow: 1, backgroundColor: c.paper, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 120, gap: 14 },
+    screen: { flexGrow: 1, backgroundColor: c.paper, paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 120, gap: 14 },
     title: { color: c.ink, fontSize: c.look === 'landscape' ? 38 : 32, fontFamily: c.look === 'landscape' ? font.display : font.bold, letterSpacing: c.look === 'landscape' ? -0.8 : 0 },
     cardTitle: { color: c.ink, fontSize: c.look === 'landscape' ? 23 : 23, fontFamily: c.look === 'landscape' ? font.displayMedium : font.bold, letterSpacing: c.look === 'landscape' ? -0.4 : 0 },
     section: { color: c.ink, fontSize: 19, fontFamily: font.semibold },
@@ -193,7 +199,7 @@ const makeStyles = (c: Palette, accent: Cat) =>
     label: { color: c.muted, fontSize: 13, fontFamily: font.regular },
     num: { fontVariant: ['tabular-nums'] },
     error: { color: c.danger, fontSize: 13, fontFamily: font.regular },
-    card: { backgroundColor: c.surface, borderRadius: c.look === 'dotmatrix' ? 24 : c.look === 'landscape' ? 22 : 16, padding: 18, gap: 12, ...(c.look === 'dotmatrix' ? { borderWidth: 1, borderColor: c.line } : null) },
+    card: { backgroundColor: c.surface, borderRadius: c.look === 'dotmatrix' ? 24 : c.look === 'landscape' ? 22 : 16, padding: PAD, gap: 12, ...(c.look === 'dotmatrix' ? { borderWidth: 1, borderColor: c.line } : null) },
     input: {
       backgroundColor: c.surface2, color: c.ink, borderColor: c.lineSoft, borderWidth: 1, borderRadius: 12, minWidth: 0,
       paddingHorizontal: 14, minHeight: 48, fontSize: 16, fontFamily: font.regular, fontVariant: ['tabular-nums'],
@@ -225,5 +231,5 @@ export function useTheme(accentOf: Category = 'move') {
 /** A panel of frosted glass for words and numbers that sit straight on the Landscape sky: the
  *  same translucent fill and hairline edge as its cards, so the stars stay behind, not among them. */
 export const glass = (c: { surface: string; lineSoft: string }) => ({
-  backgroundColor: c.surface, borderRadius: 22, borderWidth: 1, borderColor: c.lineSoft, paddingVertical: 16, paddingHorizontal: 18,
+  backgroundColor: c.surface, borderRadius: 22, borderWidth: 1, borderColor: c.lineSoft, paddingVertical: 16, paddingHorizontal: PAD,
 });

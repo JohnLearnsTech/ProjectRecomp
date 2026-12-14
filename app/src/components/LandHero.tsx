@@ -9,7 +9,7 @@ import { useGame } from '../lib/game';
 import { useRecomp } from '../lib/recomp';
 import { useRoutines } from '../lib/routines';
 import { RoutineChecks } from './RoutineChecks';
-import { font, glass, useTheme } from '../lib/theme';
+import { font, glass, TEXT_INSET, useTheme } from '../lib/theme';
 
 const n = (x: number) => Math.round(x).toLocaleString('en-IN');
 
@@ -34,7 +34,7 @@ export function LandHero() {
   const small = { fontFamily: font.regular, fontSize: 13, color: c.ink2, marginTop: 2 };
   return (
     <View style={{ gap: 22, paddingTop: 6, paddingBottom: 10 }}>
-      <View style={{ gap: 10, maxWidth: 320 }}>
+      <View style={{ gap: 10, maxWidth: 320 + 2 * TEXT_INSET, paddingHorizontal: TEXT_INSET }}>
         <Text style={{ fontFamily: font.displayItalic, fontSize: 38, lineHeight: 42, letterSpacing: -0.8, color: c.ink }} accessibilityRole="header">{headline}</Text>
         {!!lead && <Text style={{ fontFamily: font.regular, fontSize: 15.5, lineHeight: 23, color: c.ink2 }}>{lead}</Text>}
       </View>

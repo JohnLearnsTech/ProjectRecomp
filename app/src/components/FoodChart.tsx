@@ -5,7 +5,7 @@ import { addDays, d, diffDays, key } from '../domain/dates';
 import * as db from '../lib/db';
 import { useDays } from '../lib/days';
 import { useRecomp } from '../lib/recomp';
-import { font, useTheme } from '../lib/theme';
+import { cardInner, font, useTheme } from '../lib/theme';
 import { endPoint, frame, poly, valueLabels, xTicks, yGrid } from './chart';
 import { Segmented } from './ui';
 
@@ -59,7 +59,7 @@ export function FoodChart() {
   for (let i = i0; i <= i1; i++) { ys.push(tgt(kAt(i))); if (at(i) != null) ys.push(at(i)!); }
   if (ys.length < 2) ys = [0, tgt(kAt(i1)) * 1.4];
   const lo = Math.min(...ys), hi = Math.max(...ys), rg = Math.max(hi - lo, hi * 0.08, 1), pad = rg * 0.22;
-  const cardW = Math.min(width, 520) - 40 - 36;
+  const cardW = cardInner(width);
   const f = frame(cardW, i0, i1, Math.max(0, lo - pad), hi + pad, 52, 44);
   const kFmt = (v: number) => (metric === 'kcal' ? Math.round(v).toLocaleString('en-US') : String(Math.round(v)));
 

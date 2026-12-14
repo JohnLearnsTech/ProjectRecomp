@@ -10,7 +10,7 @@ import { waistWeekday } from '../../../domain/plan';
 import * as db from '../../../lib/db';
 import { useDays } from '../../../lib/days';
 import { useRecomp } from '../../../lib/recomp';
-import { font, useTheme, type Palette } from '../../../lib/theme';
+import { cardInner, font, GUTTER, TEXT_INSET, useTheme, type Palette } from '../../../lib/theme';
 import { endPoint, frame, Halo, poly, valueLabels, xTicks, yGrid } from '../../../components/chart';
 import { Icon } from '../../../components/Icon';
 import { Guides } from '../../../components/Guides';
@@ -41,7 +41,7 @@ export default function Progress() {
         onScroll={(e) => { const y = e.nativeEvent.contentOffset.y + 70; let k = LINKS[0][0]; LINKS.forEach(([id]) => { if ((ys.current[id] ?? 1e9) <= y) k = id; }); if (k !== cur) setCur(k); }}
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => { refresh(); reloadDays(); }} />}>
         <ScreenHeader title="Progress" strip={false} dayLine={false} cat="body" />
-        <View style={{ backgroundColor: c.look === 'landscape' ? 'transparent' : c.paper, marginHorizontal: -20, paddingHorizontal: 20, paddingVertical: 6 }}>
+        <View style={{ backgroundColor: c.look === 'landscape' ? 'transparent' : c.paper, marginHorizontal: -GUTTER, paddingHorizontal: GUTTER + TEXT_INSET, paddingVertical: 6 }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {LINKS.map(([k, l]) => (
               <Pressable key={k} onPress={() => { const y = ys.current[k]; if (y != null) scroll.current?.scrollTo({ y: y - 56, animated: true }); setCur(k); }}
@@ -98,7 +98,7 @@ function WeightChart() {
   if (showHist) histPts.forEach((p) => { if (p.i >= i0) ys.push(p.w); });
   if (ys.length < 2) { const m = ys.length ? ys[0] : isW ? engine.T.START_KG : 0; ys = [m - 2, m + 2]; }
   const lo = Math.min(...ys), hi = Math.max(...ys), pad = Math.max(0.4, (hi - lo) * 0.16);
-  const f = frame(Math.min(width, 520) - 40 - 36, i0, i1, lo - pad, hi + pad);
+  const f = frame(cardInner(width), i0, i1, lo - pad, hi + pad);
   const pts: { x: number; y: number; v: number; i: number }[] = [];
   for (let i = Math.max(0, i0); i <= i1; i++) if (val[i] != null) pts.push({ x: f.X(i), y: f.Y(val[i]!), v: val[i]!, i });
   const last = pts[pts.length - 1], prev = pts[pts.length - 2];
@@ -396,7 +396,7 @@ function VolumeChart() {
   if (!list.length) return null;
   const nm = pick && list.some((x) => x.nm === pick) ? pick : list[0].nm;
   const ser = D.exSeries(nm);
-  const W = Math.min(width, 520) - 40 - 36, H = 260, mL = W < 430 ? 44 : 52, mR = 18, mT = 16, mB = 28, iw = W - mL - mR, ih = H - mT - mB;
+  const W = cardInner(width), H = 260, mL = W < 430 ? 44 : 52, mR = 18, mT = 16, mB = 28, iw = W - mL - mR, ih = H - mT - mB;
   const picker = (
     <View style={{ gap: 4 }}>
       <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityLabel="Exercise" accessibilityState={{ expanded: open }}

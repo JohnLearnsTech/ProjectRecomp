@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { d, diffDays, shortDate } from '../domain/dates';
 import { useRecomp } from '../lib/recomp';
-import { font, useTheme, type Category } from '../lib/theme';
+import { font, TEXT_INSET, useTheme, type Category } from '../lib/theme';
 import { Icon } from './Icon';
 import { WeekStrip } from './WeekStrip';
 
@@ -25,7 +25,7 @@ export function ScreenHeader({ title, strip = true, dayLine = true, onMe = false
   const dt = d(day);
   const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][dt.getUTCDay()];
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 10, paddingHorizontal: TEXT_INSET }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={[s.title, land && VOICE[title] ? { fontFamily: font[VOICE[title]] } : null]} accessibilityRole="header">{title}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

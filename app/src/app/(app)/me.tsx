@@ -9,7 +9,7 @@ import { PlanTab, TargetsTab } from '../../components/me/PlanTab';
 import { BackupTab, RemindersTab, SettingsTab } from '../../components/me/SettingsTabs';
 import { SubTabs } from '../../components/ui';
 import { getApiKey } from '../../lib/apiKey';
-import { font, useTheme } from '../../lib/theme';
+import { font, GUTTER, TEXT_INSET, useTheme } from '../../lib/theme';
 
 // Me: one page per topic (r19 ME_TABS), remembered between visits like goa:metab.
 type Tab = 'plan' | 'targets' | 'goal' | 'you' | 'notes' | 'reminders' | 'backup' | 'settings';
@@ -34,7 +34,7 @@ export default function Me() {
       <SceneHost />
       <ScrollView ref={scroll} contentContainerStyle={[s.screen, { paddingBottom: 60 }]} keyboardShouldPersistTaps="handled" stickyHeaderIndices={[1]}>
         <ScreenHeader title="Me" strip={false} dayLine={false} onMe />
-        <View style={{ backgroundColor: c.paper, paddingVertical: 6, marginHorizontal: -20, paddingHorizontal: 20 }}>
+        <View style={{ backgroundColor: c.paper, paddingVertical: 6, marginHorizontal: -GUTTER, paddingHorizontal: GUTTER + TEXT_INSET }}>
           <SubTabs tabs={TABS} value={tab} onChange={setTab} />
         </View>
         {tab === 'plan' && <PlanTab keyed={!!storedKey} toast={toast} />}
