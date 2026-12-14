@@ -419,16 +419,8 @@ function HabitSheet(p: {
             <>
               {timed || tracksSteps(h) ? (
                 // Time habits and Walk: plain text boxes (owner's choice over r19's wheels).
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  {timed && (
-                    <TypeBox label={isHr ? 'Time (h:mm)' : `Time (${h.unit})`} value={fq(v)} placeholder={isHr ? '1:30' : '20'}
-                      parse={(t) => {
-                        const m = t.trim().match(/^(\d{1,2}):(\d{1,2})$/);
-                        if (isHr) return m ? +m[1] + Math.min(59, +m[2]) / 60 : t.trim() === '' ? 0 : Number(t.replace(',', '.'));
-                        return m ? +m[1] * 60 + +m[2] : t.trim() === '' ? 0 : Number(t.replace(',', '.'));
-                      }}
-                      ok={(x) => x >= 0 && x <= (isHr ? 24 : 1440)} onCommit={commit} />
-                  )}
+                <View style={{ gap: 12 }}>
+                  {timed && <TimeBox mins={Math.round(v * unitMs(h.unit) / 60000)} onCommit={(m) => commit(m * 60000 / unitMs(h.unit))} />}
                   {!timed && (
                     <TypeBox label={h.unit || 'Value'} value={trimNum(v)} placeholder="0" parse={(t) => (t.trim() === '' ? 0 : Number(t.replace(',', '.')))} ok={(x) => x >= 0} onCommit={commit} />
                   )}
@@ -509,6 +501,52 @@ function HabitSheet(p: {
         </ScrollView>
       </View>
     </Modal>
+  );
+}
+
+/** Time as two number-pad boxes, hours and minutes (no colon to hunt for), plus quick buttons for
+ * adding a session. Saves when you leave a box or press done. */
+function TimeBox({ mins, onCommit }: { mins: number; onCommit: (m: number) => void }) {
+  const { c, s } = useTheme('habit');
+  const split = (m: number) => [String(Math.floor(m / 60)), String(m % 60).padStart(2, '0')];
+  const [hh, setHh] = useState(split(mins)[0]);
+  const [mm, setMm] = useState(split(mins)[1]);
+  const [bad, setBad] = useState(false);
+  const mRef = useRef<{ focus: () => void } | null>(null);
+  useEffect(() => { const [a, b] = split(mins); setHh(a); setMm(b); }, [mins]);
+  const set = (m: number) => { const n = Math.max(0, Math.min(1440, Math.round(m))); setBad(false); const [a, b] = split(n); setHh(a); setMm(b); onCommit(n); };
+  const save = () => {
+    const h = hh.trim() === '' ? 0 : Number(hh), m = mm.trim() === '' ? 0 : Number(mm);
+    if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || m < 0 || m > 59 || h * 60 + m > 1440) { setBad(true); return; }
+    set(h * 60 + m);
+  };
+  const box = (val: string, on: (t: string) => void, label: string, unit: string, ref?: { current: { focus: () => void } | null }, next?: () => void) => (
+    <View style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 6 }}>
+      <TextInput ref={ref as never} style={[s.input, { flex: 1, fontSize: 28, fontFamily: font.bold, minHeight: 60, textAlign: 'center', fontVariant: ['tabular-nums'] }, bad && { borderColor: c.danger }]}
+        value={val} onChangeText={(t) => { const x = t.replace(/\D/g, '').slice(0, 2); on(x); setBad(false); if (next && x.length === 2) next(); }}
+        onBlur={save} onSubmitEditing={next ?? save} returnKeyType={next ? 'next' : 'done'} keyboardType="number-pad" maxLength={2}
+        placeholder="0" placeholderTextColor={c.muted} accessibilityLabel={label} selectTextOnFocus />
+      <Text style={{ fontFamily: font.bold, fontSize: 13, color: c.muted, width: 28 }}>{unit}</Text>
+    </View>
+  );
+  const chip = (label: string, d: number) => (
+    <Pressable key={label} onPress={() => set(mins + d)} disabled={d < 0 && mins === 0} accessibilityLabel={d < 0 ? `Take off ${-d} minutes` : `Add ${label.slice(1)}`}
+      style={{ flex: 1, minHeight: 40, borderRadius: 999, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: d < 0 && mins === 0 ? 0.4 : 1 }}>
+      <Text style={{ fontFamily: font.semibold, fontSize: 13.5, color: c.ink }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ fontFamily: font.bold, fontSize: 11, color: c.ink2 }}>Time</Text>
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {box(hh, setHh, 'Hours', 'h', undefined, () => mRef.current?.focus())}
+        {box(mm, setMm, 'Minutes', 'min', mRef)}
+      </View>
+      {bad && <Text style={s.error}>Minutes go up to 59, and a day holds 24 hours at most.</Text>}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {chip('−15m', -15)}{chip('+15m', 15)}{chip('+30m', 30)}{chip('+1h', 60)}
+      </View>
+    </View>
   );
 }
 
