@@ -90,7 +90,9 @@ export function Nudge() {
   const { D, loaded } = useDays();
   if (!loaded || nudgeOff === real) return null;
   const m = D.missStats();
-  if (!(m.run >= 2 || m.since >= 3)) return null;
+  // Today already counts (a walk, steps or a session): the nudge has done its job, so it goes.
+  // The run is counted from yesterday back, so without this it stayed up after the walk it asked for.
+  if (m.since === 0 || !(m.run >= 2 || m.since >= 3)) return null;
   const hard = m.run >= 4 || m.since >= 6;
   const count = m.run >= 2 ? m.run : m.since;
   const lab = m.run >= 2 ? 'skipped' : (m.since > 1 ? 'days' : 'day') + ' idle';
