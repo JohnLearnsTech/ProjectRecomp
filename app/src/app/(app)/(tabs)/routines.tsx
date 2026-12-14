@@ -9,7 +9,7 @@ import { RoutineSheet } from '../../../components/RoutineSheet';
 import { Chevron, useFold } from '../../../components/Fold';
 import { ScreenHeader } from '../../../components/ScreenHeader';
 import { d, shortDate } from '../../../domain/dates';
-import { clock12, dueOn, freqText, kindOf, KINDS, nextDue, type Routine, type RoutineKind } from '../../../domain/routines';
+import { clock12, dueOn, freqText, byTime, kindOf, KINDS, nextDue, type Routine, type RoutineKind } from '../../../domain/routines';
 import { useRecomp } from '../../../lib/recomp';
 import { routinesChanged, setRoutineLog, useRoutines } from '../../../lib/routines';
 import { font, useTheme } from '../../../lib/theme';
@@ -39,7 +39,7 @@ export default function Routines() {
         <Habits openId={habit} stopId={stop} onOpened={() => router.setParams({ habit: undefined, stop: undefined })} />
 
         {KINDS.map(({ k, title, icon }) => {
-          const list = R.routines.filter((r) => r.kind === k);
+          const list = R.routines.filter((r) => r.kind === k).sort(byTime);
           if (!list.length) return null;
           const slots = due.filter((x) => x.r.kind === k);
           return <Section key={k} id={k} title={`${icon} ${title}`} summary={slots.length ? `${slots.filter((x) => x.done).length} of ${slots.length} done today` : `${list.length} routine${list.length === 1 ? '' : 's'}, none due today`}
@@ -168,7 +168,7 @@ function AddRoutine({ routines, onClose, onPick }: { routines: Routine[]; onClos
             <Text style={{ fontFamily: font.bold, fontSize: 12, color: c.ink2, marginTop: 6 }}>Or copy one you have</Text>
             <Text style={[s.label, { marginTop: -8 }]}>Everything is filled in: change the name, times or steps and save it as a new routine.</Text>
             <View style={{ borderRadius: 16, backgroundColor: c.surface, overflow: 'hidden' }}>
-              {routines.map((r, i) => (
+              {[...routines].sort(byTime).map((r, i) => (
                 <Pressable key={r.id} onPress={() => onPick(r.kind, r)} accessibilityRole="button" accessibilityLabel={`Copy ${r.name}`}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.lineSoft }}>
                   <Text style={{ fontSize: 18 }}>{kindOf(r.kind).icon}</Text>
