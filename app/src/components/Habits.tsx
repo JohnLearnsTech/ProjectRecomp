@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Modal, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
 import { useKeepAwake } from 'expo-keep-awake';
-import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { addDays, d, key, shortDate, trimNum } from '../domain/dates';
 import { fmtHours, habitMet, HABIT_UNITS, isTimeUnit, normUnit, tracksSteps, unitMs, type HabitDef } from '../domain/days';
 import { fmtDur } from '../domain/training';
@@ -19,7 +19,9 @@ import { toast } from '../lib/toast';
 import { scheduleAfterWalk } from '../lib/nudges';
 import { router } from 'expo-router';
 import { useRecomp } from '../lib/recomp';
-import { font, useTheme, type Cat } from '../lib/theme';
+import { font, usePrefs, useTheme, type Cat } from '../lib/theme';
+import { SceneHost } from './SceneHost';
+import { isDarkPhase, usePhase } from '../lib/scene';
 import { Icon } from './Icon';
 import { Live } from './Live';
 import { Chevron, useFold } from './Fold';
@@ -286,20 +288,37 @@ export function Habits({ openId, stopId, onOpened }: { openId?: string | null; s
   );
 }
 
-/** r19 full-screen focus session: a dark screen, one big ring, the clock, Pause and Stop & log. */
+/** r19 full-screen focus session: one big ring, the clock, Pause and Stop & log, over the app's
+ * landscape (darkened) or, with another look, a dark screen. */
 function FocusView(p: { name: string; clock: string; mode: string; meta: string; ratio: number; warn?: boolean; running: boolean; playLabel: string;
   onPause: () => void; onStop: () => void; onClose: () => void; onSwitch?: () => void }) {
   // The screen stays awake on the phone; browsers refuse the wake lock outside a user gesture.
   if (Platform.OS !== 'web') useKeepAwake(); // eslint-disable-line react-hooks/rules-of-hooks
   const { c } = useTheme('move');
+  const { look } = usePrefs();
+  // A bright sky needs a deeper wash than a night one for the white clock to read.
+  const night = isDarkPhase(usePhase());
   const R = 126, CF = 2 * Math.PI * R;
   return (
     <Modal visible animationType="fade" onRequestClose={p.onClose} statusBarTranslucent>
       <View style={{ flex: 1, backgroundColor: '#08090a' }}>
-        <Svg style={{ position: 'absolute', width: '100%', height: '100%' }}>
-          <Defs><RadialGradient id="fg" cx="50%" cy="30%" rx="95%" ry="70%"><Stop offset="0" stopColor="#1a2609" /><Stop offset="0.52" stopColor="#0c0e07" /><Stop offset="1" stopColor="#08090a" /></RadialGradient></Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#fg)" />
-        </Svg>
+        {look === 'landscape' ? (
+          <>
+            {/* The app's own sky behind the session, darkened so the clock and buttons stay easy to read. */}
+            <SceneHost />
+            <Svg style={{ position: 'absolute', width: '100%', height: '100%' }} pointerEvents="none">
+              <Defs><LinearGradient id="fs" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#05070a" stopOpacity={night ? 0.45 : 0.55} /><Stop offset="0.45" stopColor="#05070a" stopOpacity={night ? 0.3 : 0.5} /><Stop offset="1" stopColor="#05070a" stopOpacity={night ? 0.55 : 0.68} />
+              </LinearGradient></Defs>
+              <Rect x="0" y="0" width="100%" height="100%" fill="url(#fs)" />
+            </Svg>
+          </>
+        ) : (
+          <Svg style={{ position: 'absolute', width: '100%', height: '100%' }}>
+            <Defs><RadialGradient id="fg" cx="50%" cy="30%" rx="95%" ry="70%"><Stop offset="0" stopColor="#1a2609" /><Stop offset="0.52" stopColor="#0c0e07" /><Stop offset="1" stopColor="#08090a" /></RadialGradient></Defs>
+            <Rect x="0" y="0" width="100%" height="100%" fill="url(#fg)" />
+          </Svg>
+        )}
         <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 48, paddingBottom: 28, alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' }}>
             <Pressable onPress={p.onClose} accessibilityLabel="Minimize" style={{ width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: '#2a2d30', backgroundColor: 'rgba(255,255,255,0.06)', alignItems: 'center', justifyContent: 'center' }}>
