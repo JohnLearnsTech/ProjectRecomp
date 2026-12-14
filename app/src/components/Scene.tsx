@@ -144,6 +144,19 @@ function project(now: Date, W: number, horizonY: number) {
   const m = moonAt(now), ma = altAz(m.ra, m.dec, now), mp = pos(ma.az, ma.alt);
   return { stars, lines, moon: { ...mp, lit: m.lit, waxing: m.waxing }, facing: best };
 }
+/** Many small dots drawn as one path, one drawing object per shade instead of one per dot: a night
+ * sky has about a thousand, and building that many objects froze a screen for a moment as it opened. */
+type Dot = { x: number; y: number; r: number; fill: string; o: number };
+function dotPaths(dots: Dot[]) {
+  const by = new Map<string, { fill: string; o: number; d: string[] }>();
+  for (const p of dots) {
+    const o = Math.round(p.o * 20) / 20; if (o <= 0) continue;
+    const k = p.fill + o; let b = by.get(k); if (!b) by.set(k, (b = { fill: p.fill, o, d: [] }));
+    const r = +p.r.toFixed(2);
+    b.d.push(`M${(p.x - r).toFixed(1)} ${p.y.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`);
+  }
+  return [...by.values()].map((b) => ({ fill: b.fill, o: b.o, d: b.d.join('') }));
+}
 const tint = (bv: number) => (bv < 0 ? '#DCE6FF' : bv < 0.5 ? '#F4F6FF' : bv < 1 ? '#FFF6E6' : '#FFE3C4');
 
 export type SceneProps = { phase: Phase; habits?: { met: boolean }[]; fullMoon?: boolean; quiet?: { w: number; h: number } };
@@ -172,7 +185,12 @@ function Layers({ stageId, light, W, H, tilt, now, habits, fullMoon }: { stageId
   );
   // Stars thin out over the top-left, where screens put their words.
   const quiet = (x: number, y: number) => (x < W * 0.8 && y < 290 ? 0.22 : 1);
-  const groups = sky ? [0, 1, 2].map((g) => sky.stars.filter((_, i) => i % 3 === g)) : [];
+  // Three twinkling groups of stars, each with a soft halo round the brightest.
+  const groups = useMemo(() => !sky ? [] : [0, 1, 2].map((g) => dotPaths(sky.stars.filter((_, i) => i % 3 === g).flatMap((s) => {
+    const o = quiet(s.x, s.y) * Math.min(1, 1.25 - s.mag * 0.15), fill = tint(s.bv);
+    const core = { x: s.x, y: s.y, r: s.r, fill, o };
+    return s.mag < 1.6 ? [{ x: s.x, y: s.y, r: s.r * 3.2, fill, o: o * 0.12 }, core] : [core];
+  }))), [sky]); // eslint-disable-line react-hooks/exhaustive-deps
   const dust = useMemo(() => {
     if (!dark) return [];
     const r = seeded(7), out: { x: number; y: number; r: number; o: number }[] = [];
@@ -183,7 +201,7 @@ function Layers({ stageId, light, W, H, tilt, now, habits, fullMoon }: { stageId
       if (Math.abs(band) > 0.12 && r() < 0.55) continue;
       out.push({ x, y, r: 0.35 + r() * 0.45, o: (0.25 + r() * 0.4) * quiet(x, y) * Math.min(1, (horizonY - y) / 120) });
     }
-    return out;
+    return dotPaths(out.map((d) => ({ ...d, fill: '#DDE3F5' })));
   }, [dark, W, H, horizonY]);
   const mr = 20, m = sky?.moon;
   const lit = fullMoon ? 1 : m?.lit ?? 0;
@@ -205,15 +223,10 @@ function Layers({ stageId, light, W, H, tilt, now, habits, fullMoon }: { stageId
               </G>
             )}
           </Svg>
-          <Svg width={W} height={H} style={StyleSheet.absoluteFill}>{dust.map((s, i) => <Circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#DDE3F5" opacity={s.o} />)}</Svg>
+          <Svg width={W} height={H} style={StyleSheet.absoluteFill}>{dust.map((p, i) => <Path key={i} d={p.d} fill={p.fill} opacity={p.o} />)}</Svg>
           {groups.map((grp, gi) => (
             <Breathe key={gi} stageId={stageId} ms={[7000, 9000, 6000][gi]} delay={[0, 2400, 4200][gi]} lo={0.45}>
-              <Svg width={W} height={H}>{grp.map((s, i) => (
-                <G key={i} opacity={quiet(s.x, s.y) * Math.min(1, 1.25 - s.mag * 0.15)}>
-                  {s.mag < 1.6 && <Circle cx={s.x} cy={s.y} r={s.r * 3.2} fill={tint(s.bv)} opacity={0.12} />}
-                  <Circle cx={s.x} cy={s.y} r={s.r} fill={tint(s.bv)} />
-                </G>
-              ))}</Svg>
+              <Svg width={W} height={H}>{grp.map((p, i) => <Path key={i} d={p.d} fill={p.fill} opacity={p.o} />)}</Svg>
             </Breathe>
           ))}
         </Shift>
