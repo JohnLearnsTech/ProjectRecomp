@@ -5,10 +5,11 @@
 //
 // It moves slowly. Stars brighten and fade over seconds, the mist drifts over minutes, the layers
 // shift a little as the phone tilts (deeper layers less), and a change of light crossfades over
-// several seconds. All of it runs on the native animation driver, so scrolling never waits on it.
-import { DeviceMotion } from 'expo-sensors';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Image, StyleSheet, useWindowDimensions, View } from 'react-native';
+// several seconds. All of it runs on the UI thread (the native driver, and Reanimated for the
+// tilt), so scrolling never waits on it and JavaScript never sits between the phone and the sky.
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Animated, Easing, Image, Platform, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import R, { SensorType, useAnimatedSensor, useAnimatedStyle, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, Mask, Path, Polyline } from 'react-native-svg';
 import { altAz, moon as moonAt, PLACE } from '../domain/astro';
 import skyJson from '../domain/data/sky.json';
@@ -78,40 +79,50 @@ function Breathe({ stageId, ms, delay, lo = 0.3, children }: { stageId: object; 
   return <Animated.View pointerEvents="none" renderToHardwareTextureAndroid style={[StyleSheet.absoluteFill, { opacity: v }]}>{children}</Animated.View>;
 }
 
-/** The phone's tilt, as two values from -1 to 1, following the phone as it moves.
- * The sensor is read 60 times a second and each reading is set straight onto the (native) values,
- * lightly smoothed to take out the sensor's own shake. No eased glide per reading: those restarted
- * every few frames, which lagged behind the hand and stuttered. Where the phone is held counts as
- * level and follows the hold slowly (about 8 s), so a tilt stays a tilt but a new resting angle
- * settles. Off when reduce-motion is on. */
+/** The phone's tilt, as two values from -1 to 1, kept entirely on the UI thread.
+ * The rotation sensor writes straight into a shared value at the screen's own refresh rate, and a
+ * frame callback eases the sky toward it on every frame (90 and 120 Hz screens included). Nothing
+ * passes through JavaScript, so a busy moment in the app can't make the sky step or stall.
+ * Where the phone is held counts as level and follows the hold slowly (about 8 s), so a tilt
+ * stays a tilt but a new resting angle settles. Off on the web and with reduce-motion on. */
 const RANGE = 0.3; // radians of tilt (about 17°) for the full shift
+const EASE_MS = 70; // how far the sky trails the hand: enough to take out the sensor's shake
+type Tilt = { x: SharedValue<number>; y: SharedValue<number> };
 function useTilt(stageId: object) {
-  const x = useRef(new Animated.Value(0)).current, y = useRef(new Animated.Value(0)).current;
-  useWhileOnTop(stageId, () => {
-    let alive = true, sub: { remove: () => void } | null = null;
-    let bx: number | null = null, by = 0, fx = 0, fy = 0, sx = 0, sy = 0, last = 0;
-    // Run once on the native driver, so every setValue below goes straight to the UI thread.
-    Animated.parallel([x, y].map((v) => Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true }))).start();
-    DeviceMotion.isAvailableAsync().then((ok) => {
-      if (!ok || !alive) return;
-      DeviceMotion.setUpdateInterval(16);
-      sub = DeviceMotion.addListener((m) => {
-        const r = m.rotation; if (!r || r.gamma == null || r.beta == null) return;
-        const now = Date.now(), dt = last ? Math.min(100, now - last) : 16; last = now;
-        if (bx == null) { bx = r.gamma; by = r.beta; }
-        const follow = dt / 8000;
-        bx += (r.gamma - bx) * follow; by += (r.beta - by) * follow;
-        const tx = Math.max(-1, Math.min(1, (r.gamma - bx) / RANGE)), ty = Math.max(-1, Math.min(1, (r.beta - by) / RANGE));
-        // Light smoothing: about 50 ms behind the hand, enough to hide sensor noise.
-        const a = Math.min(1, dt / 50);
-        fx += (tx - fx) * a; fy += (ty - fy) * a;
-        if (Math.abs(fx - sx) > 0.002) { sx = fx; x.setValue(fx); }
-        if (Math.abs(fy - sy) > 0.002) { sy = fy; y.setValue(fy); }
-      });
-    }).catch(() => {});
-    return () => { alive = false; sub?.remove(); };
-  }, [x, y]);
-  return { x, y };
+  const x = useSharedValue(0), y = useSharedValue(0);
+  const [on, setOn] = useState(false);
+  useWhileOnTop(stageId, () => { setOn(true); return () => setOn(false); }, []);
+  return { tilt: useMemo(() => ({ x, y }), [x, y]), on: on && Platform.OS !== 'web' };
+}
+
+/** Mounted only while its sky is the top one, so the sensor is off for a sky that's hidden. */
+function TiltDriver({ x, y }: Tilt) {
+  const rot = useAnimatedSensor(SensorType.ROTATION, { interval: 'auto' });
+  const bx = useSharedValue(0), by = useSharedValue(0), seeded = useSharedValue(false);
+  useFrameCallback((f) => {
+    'worklet';
+    const v = rot.sensor.value;
+    if (v.roll === 0 && v.pitch === 0 && v.yaw === 0) return; // no reading yet
+    const dt = Math.min(100, f.timeSincePreviousFrame ?? 16);
+    if (!seeded.value) { bx.value = v.roll; by.value = v.pitch; seeded.value = true; }
+    const follow = dt / 8000;
+    bx.value += (v.roll - bx.value) * follow;
+    by.value += (v.pitch - by.value) * follow;
+    const tx = Math.max(-1, Math.min(1, (v.roll - bx.value) / RANGE));
+    const ty = Math.max(-1, Math.min(1, (v.pitch - by.value) / RANGE));
+    const a = 1 - Math.exp(-dt / EASE_MS);
+    // Still phone, still sky: no write, so the layers aren't restyled for nothing.
+    const dx = (tx - x.value) * a, dy = (ty - y.value) * a;
+    if (Math.abs(dx) > 0.0002) x.value += dx;
+    if (Math.abs(dy) > 0.0002) y.value += dy;
+  });
+  return null;
+}
+
+/** A layer that moves with the tilt, k points at full tilt (less vertically). */
+function Shift({ tilt, k, style, children }: { tilt: Tilt; k: number; style: ViewStyle; children: ReactNode }) {
+  const moved = useAnimatedStyle(() => ({ transform: [{ translateX: -k * tilt.x.value }, { translateY: -k * VY * tilt.y.value }] }));
+  return <R.View pointerEvents="none" style={[style, moved]}>{children}</R.View>;
 }
 
 // ── The real sky ──
@@ -137,7 +148,7 @@ const tint = (bv: number) => (bv < 0 ? '#DCE6FF' : bv < 0.5 ? '#F4F6FF' : bv < 1
 
 export type SceneProps = { phase: Phase; habits?: { met: boolean }[]; fullMoon?: boolean; quiet?: { w: number; h: number } };
 
-function Layers({ stageId, light, W, H, tilt, now, habits, fullMoon }: { stageId: object; light: Light; W: number; H: number; tilt: ReturnType<typeof useTilt>; now: Date; habits: { met: boolean }[]; fullMoon: boolean }) {
+function Layers({ stageId, light, W, H, tilt, now, habits, fullMoon }: { stageId: object; light: Light; W: number; H: number; tilt: Tilt; now: Date; habits: { met: boolean }[]; fullMoon: boolean }) {
   const scale = W / AW, artH = AH * scale, horizonY = H - (1 - scenes.horizon) * artH;
   const at = (top: number) => H - (1 - top) * artH;
   const L = scenes.layers[light] as Record<string, number>;
@@ -152,11 +163,12 @@ function Layers({ stageId, light, W, H, tilt, now, habits, fullMoon }: { stageId
     loop.start();
     return () => loop.stop();
   }, [drift]);
-  const shift = (k: number) => ({ transform: [{ translateX: Animated.multiply(tilt.x, -k) }, { translateY: Animated.multiply(tilt.y, -k * VY) }] });
-  const img = (src: number, top: number, k: number, extra?: object) => (
-    <Animated.View style={[{ position: 'absolute', left: -OVER, top: at(top), width: W + OVER * 2, height: (1 - top) * artH + 24 }, shift(k), extra]}>
-      <Image source={src} style={{ width: '100%', height: '100%' }} resizeMode="stretch" fadeDuration={0} />
-    </Animated.View>
+  const img = (src: number, top: number, k: number, drifts?: boolean) => (
+    <Shift tilt={tilt} k={k} style={{ position: 'absolute', left: -OVER, top: at(top), width: W + OVER * 2, height: (1 - top) * artH + 24 }}>
+      <Animated.View style={[StyleSheet.absoluteFill, drifts && { transform: [{ translateX: Animated.multiply(drift, 26) }] }]}>
+        <Image source={src} style={{ width: '100%', height: '100%' }} resizeMode="stretch" fadeDuration={0} />
+      </Animated.View>
+    </Shift>
   );
   // Stars thin out over the top-left, where screens put their words.
   const quiet = (x: number, y: number) => (x < W * 0.8 && y < 290 ? 0.22 : 1);
@@ -177,11 +189,11 @@ function Layers({ stageId, light, W, H, tilt, now, habits, fullMoon }: { stageId
   const lit = fullMoon ? 1 : m?.lit ?? 0;
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={[{ position: 'absolute', left: -OVER, top: -OVER, width: W + OVER * 2, height: H + OVER * 2 }, shift(DEPTH.sky)]}>
+      <Shift tilt={tilt} k={DEPTH.sky} style={{ position: 'absolute', left: -OVER, top: -OVER, width: W + OVER * 2, height: H + OVER * 2 }}>
         <Image source={ART[light].sky} style={{ width: '100%', height: '100%' }} resizeMode="stretch" fadeDuration={0} />
-      </Animated.View>
+      </Shift>
       {sky && (
-        <Animated.View style={[StyleSheet.absoluteFill, shift(DEPTH.stars)]}>
+        <Shift tilt={tilt} k={DEPTH.stars} style={StyleSheet.absoluteFill}>
           <Svg width={W} height={H}>
             <G stroke="#C9D3F2" strokeOpacity={0.055} strokeWidth={0.6} fill="none">{sky.lines.map((pts, i) => <Polyline key={i} points={pts} />)}</G>
             {m?.ok && (
@@ -204,14 +216,14 @@ function Layers({ stageId, light, W, H, tilt, now, habits, fullMoon }: { stageId
               ))}</Svg>
             </Breathe>
           ))}
-        </Animated.View>
+        </Shift>
       )}
       {img(ART[light].far, L.far, DEPTH.far)}
-      {img(ART[light].mist, L.mist, 7, { transform: [{ translateX: Animated.add(Animated.multiply(drift, 26), Animated.multiply(tilt.x, -DEPTH.mist)) }, { translateY: Animated.multiply(tilt.y, -DEPTH.mist * VY) }] })}
+      {img(ART[light].mist, L.mist, DEPTH.mist, true)}
       {img(ART[light].mid, L.mid, DEPTH.mid)}
       {img(ART[light].near, L.near, DEPTH.near)}
       {(light === 'dawn' || light === 'day') && habits.length > 0 && (
-        <Animated.View style={[StyleSheet.absoluteFill, shift(DEPTH.near)]}>
+        <Shift tilt={tilt} k={DEPTH.near} style={StyleSheet.absoluteFill}>
           <Svg width={W} height={H}>
             {habits.slice(0, 6).map((f, i) => {
               const x = W * (0.12 + i * (0.76 / Math.max(1, habits.slice(0, 6).length - 1 || 1))), y = at(L.near) + 30, top = y - 30;
@@ -224,7 +236,7 @@ function Layers({ stageId, light, W, H, tilt, now, habits, fullMoon }: { stageId
               );
             })}
           </Svg>
-        </Animated.View>
+        </Shift>
       )}
       {dark && habits.some((h) => h.met) && (
         <Breathe stageId={stageId} ms={8000} delay={1000} lo={0.1}>
@@ -238,7 +250,7 @@ function Layers({ stageId, light, W, H, tilt, now, habits, fullMoon }: { stageId
 function SceneImpl({ phase, habits = [], fullMoon = false }: SceneProps) {
   const { width: W, height: H } = useWindowDimensions();
   const stageId = useStage();
-  const tilt = useTilt(stageId);
+  const { tilt, on } = useTilt(stageId);
   const light = lightOf(phase);
   // The real sky moves slowly; redraw it every ten minutes.
   const [now, setNow] = useState(() => new Date());
@@ -253,6 +265,7 @@ function SceneImpl({ phase, habits = [], fullMoon = false }: SceneProps) {
   }, [light, fade]);
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#03060F' }]}>
+      {on && <TiltDriver x={tilt.x} y={tilt.y} />}
       {prev && <Layers stageId={stageId} light={prev} W={W} H={H} tilt={tilt} now={now} habits={habits} fullMoon={fullMoon} />}
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
         <Layers stageId={stageId} light={light} W={W} H={H} tilt={tilt} now={now} habits={habits} fullMoon={fullMoon} />
