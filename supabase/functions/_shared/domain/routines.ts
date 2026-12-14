@@ -23,6 +23,10 @@ export const KINDS: { k: RoutineKind; title: string; one: string; icon: string }
 ];
 export const kindOf = (k: RoutineKind) => KINDS.find((x) => x.k === k) ?? KINDS[KINDS.length - 1];
 
+/** Earliest time of day first; routines with no set time go last, then by name. Times are "HH:MM". */
+export const firstTime = (r: Routine) => [...r.times].sort()[0] ?? '99:99';
+export const byTime = (a: Routine, b: Routine) => firstTime(a).localeCompare(firstTime(b)) || a.name.localeCompare(b.name);
+
 /** Starting points: tap one and edit. Steps follow the usual order; nothing here is medical advice. */
 export const TEMPLATES: Record<RoutineKind, { name: string; steps: string[]; times: string[] }[]> = {
   skin: [
