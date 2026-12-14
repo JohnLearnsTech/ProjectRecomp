@@ -7,6 +7,7 @@ import { clock12 } from '../domain/routines';
 import { useDays } from '../lib/days';
 import { allTimers, timerMs, useTimerStore } from '../lib/habitTimers';
 import { Live } from './Live';
+import { RoutineChecks } from './RoutineChecks';
 import { useRecomp } from '../lib/recomp';
 import { useRoutines } from '../lib/routines';
 import { font, useTheme } from '../lib/theme';
@@ -41,8 +42,11 @@ export function RoutinesGlance() {
       </View>
       <View style={{ gap: 4 }}>
         {tid && <Live>{() => <Text style={[s.body, { fontFamily: font.semibold, color: c.cat.habit.ink }]}>● {habits.find((h) => h.id === tid)?.name ?? 'Timer'} running · {fmtDur(timerMs(tid))}</Text>}</Live>}
-        {late.length > 0 && <Text style={[s.body, { color: c.warn, fontFamily: font.semibold }]}>Overdue: {late.map((x) => x.r.name + (x.time ? ` (${clock12(x.time)})` : '')).join(', ')}</Text>}
-        {next && <Text style={s.body2}>Next: <Text style={{ fontFamily: font.semibold, color: c.ink }}>{next.r.name}</Text> at {clock12(next.time!)}</Text>}
+        {/* Landscape shows the hour-by-hour list at the top of Today; elsewhere it lives here. */}
+        {c.look === 'landscape' ? <>
+          {late.length > 0 && <Text style={[s.body, { color: c.warn, fontFamily: font.semibold }]}>Overdue: {late.map((x) => x.r.name + (x.time ? ` (${clock12(x.time)})` : '')).join(', ')}</Text>}
+          {next && <Text style={s.body2}>Next: <Text style={{ fontFamily: font.semibold, color: c.ink }}>{next.r.name}</Text> at {clock12(next.time!)}</Text>}
+        </> : <View style={{ marginVertical: 4 }}><RoutineChecks /></View>}
         {habits.length > 0 && <Text style={s.body2}>Habits {met} of {habits.length}{due.length ? ` · routines ${done} of ${due.length}` : ''}</Text>}
       </View>
       <Text style={[s.label, { color: c.cat.habit.ink, fontFamily: font.semibold }]}>Open Routines ›</Text>

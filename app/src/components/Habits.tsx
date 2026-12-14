@@ -22,6 +22,7 @@ import { useRecomp } from '../lib/recomp';
 import { font, useTheme, type Cat } from '../lib/theme';
 import { Icon } from './Icon';
 import { Live } from './Live';
+import { Chevron, useFold } from './Fold';
 import { range, Wheel } from './Wheel';
 import { useInfo } from './ui';
 
@@ -39,7 +40,9 @@ export function Habits({ openId, stopId, onOpened }: { openId?: string | null; s
   const [walkAsk, setWalkAsk] = useState<{ h: HabitDef; day: string; ms: number } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const future = day > maxDay;
-  useEffect(() => { if (openId) { setSheet(openId); onOpened?.(); } }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (openId) { setSheet(openId); onOpened?.(); } }, [openId]);
+  // A running timer or a link to a habit opens the section.
+  useEffect(() => { if (running || openId || stopId) setOpen(true); }, [running, openId, stopId]); // eslint-disable-line react-hooks/exhaustive-deps // eslint-disable-line react-hooks/exhaustive-deps
   // The widget's Stop: stop and log the timer as the Stop button here would.
   useEffect(() => {
     if (!stopId || !habits.length) return;
@@ -107,15 +110,23 @@ export function Habits({ openId, stopId, onOpened }: { openId?: string | null; s
   const target = pomoTarget(habits, pomo.targetId);
   // r19 tintHabits(): on the cards, in the Multi palette, Walk wears the move colour, limits the body colour, the rest the habit colour.
   const tint = (h: HabitDef): Cat => (c.multi ? c.cat[tracksSteps(h) ? 'move' : h.type === 'limit' ? 'body' : 'habit'] : c.cat.habit);
+  const [open, toggleOpen, setOpen] = useFold('habits');
+  const metN = habits.filter((h) => { const v = valOn(day, h.id); return v != null && habitMet(h, v); }).length;
   const info = useInfo('Build habits are ones you want to hit; limit habits are ones you want to stay under. Each keeps a streak, a strength score and the last two weeks under Details.', 'About this section');
 
   return (
     <View style={s.card}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={s.cardTitle}>Habits</Text>{info.button}</View>
-        <IconBtn label="Focus intervals (Pomodoro)" icon="pomo" on={showPomo || pomo.phase !== 'idle'} onPress={() => setShowPomo(!showPomo)} />
+        <Pressable onPress={toggleOpen} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`Habits, ${metN} of ${habits.length} met today`}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 }}>
+          <Text style={s.cardTitle}>Habits</Text><Chevron open={open} />
+        </Pressable>
+        {open && info.button}
+        {open && <IconBtn label="Focus intervals (Pomodoro)" icon="pomo" on={showPomo || pomo.phase !== 'idle'} onPress={() => setShowPomo(!showPomo)} />}
         <IconBtn label="Add habit" icon="plus" onPress={() => setAdding(true)} />
       </View>
+      {!open && <Text style={s.label}>{habits.length ? `${metN} of ${habits.length} met today` : 'No habits yet'}{running ? ` · ${habits.find((h) => h.id === running)?.name} running` : ''}</Text>}
+      {open && <>
       {info.panel}
       {err && <Text style={s.error}>{err}</Text>}
 
@@ -221,6 +232,7 @@ export function Habits({ openId, stopId, onOpened }: { openId?: string | null; s
           </View>
         );
       })}
+      </>}
 
       {adding && <AddHabit onClose={() => setAdding(false)} onAdd={(h) => { setAdding(false); run(db.addHabit(h)); }} />}
 

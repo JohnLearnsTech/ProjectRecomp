@@ -17,6 +17,7 @@ import { Guides } from '../../../components/Guides';
 import { Badges } from '../../../components/Game';
 import { PanelHead, Segmented, Stats as Stats2 } from '../../../components/ui';
 import { SkyHero } from '../../../components/SkyHero';
+import { landTone } from '../../../components/Consistency';
 
 // r19 PROG_LINKS: quick links that stay in reach while the page scrolls.
 const LINKS: [string, string][] = [['chart', 'Weight'], ['stats', 'Numbers'], ['today', 'Log today'], ['cal', 'Consistency'], ['prog', 'Strength'], ['review', 'Weekly review'], ['log', 'Daily log'], ['rules', 'Guides']];
@@ -230,12 +231,17 @@ function Field({ label, value, onChange, disabled, c }: { label: string; value: 
   );
 }
 
-const CAL_CLS = (c: Palette): Record<string, { bg: string; fg: string; border?: string }> => ({
+const CAL_CLS = (c: Palette): Record<string, { bg: string; fg: string; border?: string }> => withLand(c, {
   'k-full': { bg: c.cat.move.fill, fg: c.cat.move.on }, 'k-most': { bg: c.cat.move.fill + '8c', fg: c.ink }, 'k-some': { bg: c.cat.move.fill + '33', fg: c.ink },
   'k-none': { bg: c.warnSoft, fg: c.warn }, 'k-empty': { bg: 'transparent', fg: c.ink2, border: c.line }, 'k-pend': { bg: 'transparent', fg: c.ink, border: c.ink2 },
   'k-met': { bg: c.cat.move.fill, fg: c.cat.move.on }, 'k-miss': { bg: c.warnSoft, fg: c.warn }, 'k-over': { bg: c.dangerSoft, fg: c.danger },
   'k-rest': { bg: c.surface2, fg: c.muted }, future: { bg: 'transparent', fg: c.muted }, out: { bg: 'transparent', fg: c.line },
 });
+/** In the Landscape look the done, part-done and missed days get distinct hues (see landTone). */
+const withLand = (c: Palette, m: Record<string, { bg: string; fg: string; border?: string }>) => {
+  Object.keys(m).forEach((k) => { const t = landTone(c, k); if (t) m[k] = t; });
+  return m;
+};
 const LEG: Record<string, [string, string][]> = {
   overall: [['k-full', 'All done'], ['k-most', 'Half or more'], ['k-some', 'Under half'], ['k-none', 'None done'], ['k-empty', 'Nothing logged']],
   build: [['k-met', 'Hit the goal'], ['k-miss', 'Missed'], ['k-empty', 'Not logged']], limit: [['k-met', 'Stayed under'], ['k-over', 'Went over'], ['k-empty', 'Not logged']],

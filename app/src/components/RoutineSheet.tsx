@@ -9,20 +9,22 @@ import { toast } from '../lib/toast';
 import * as Notifications from 'expo-notifications';
 import { font, useTheme } from '../lib/theme';
 
-export function RoutineSheet({ edit, kind0, onClose }: { edit: Routine | null; kind0: RoutineKind; onClose: () => void }) {
+/** `from` starts a new routine as a copy of one you have: everything filled in, saved as new. */
+export function RoutineSheet({ edit, from, kind0, onClose, onCopy }: { edit: Routine | null; from?: Routine | null; kind0: RoutineKind; onClose: () => void; onCopy?: (r: Routine) => void }) {
   const { c, s } = useTheme('habit');
-  const [kind, setKind] = useState<RoutineKind>(edit?.kind ?? kind0);
-  const [name, setName] = useState(edit?.name ?? '');
-  const [dose, setDose] = useState(edit?.dose ?? '');
-  const [steps, setSteps] = useState((edit?.steps ?? []).join('\n'));
-  const [times, setTimes] = useState<string[]>(edit?.times ?? []);
+  const src = edit ?? from ?? null;
+  const [kind, setKind] = useState<RoutineKind>(src?.kind ?? kind0);
+  const [name, setName] = useState(edit ? edit.name : from ? `${from.name} (copy)`.slice(0, 60) : '');
+  const [dose, setDose] = useState(src?.dose ?? '');
+  const [steps, setSteps] = useState((src?.steps ?? []).join('\n'));
+  const [times, setTimes] = useState<string[]>(src?.times ?? []);
   const [tIn, setTIn] = useState('');
-  const [freq, setFreq] = useState<Freq>(edit?.freq ?? 'daily');
-  const [days, setDays] = useState<number[]>(edit?.days?.length ? edit.days : [1, 2, 3, 4, 5]);
-  const [everyN, setEveryN] = useState(String(edit?.every_n ?? 2));
-  const [end, setEnd] = useState(edit?.end_date ?? '');
-  const [note, setNote] = useState(edit?.note ?? '');
-  const [remind, setRemind] = useState(edit?.remind ?? true);
+  const [freq, setFreq] = useState<Freq>(src?.freq ?? 'daily');
+  const [days, setDays] = useState<number[]>(src?.days?.length ? src.days : [1, 2, 3, 4, 5]);
+  const [everyN, setEveryN] = useState(String(src?.every_n ?? 2));
+  const [end, setEnd] = useState(src?.end_date ?? '');
+  const [note, setNote] = useState(src?.note ?? '');
+  const [remind, setRemind] = useState(src?.remind ?? true);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const med = kind === 'medicine' || kind === 'supplement';
@@ -61,7 +63,7 @@ export function RoutineSheet({ edit, kind0, onClose }: { edit: Routine | null; k
     </Pressable>
   );
   const L = ({ children }: { children: string }) => <Text style={{ fontFamily: font.bold, fontSize: 12, color: c.ink2, marginBottom: -4 }}>{children}</Text>;
-  const tpl = !edit ? TEMPLATES[kind] : [];
+  const tpl = !edit && !from ? TEMPLATES[kind] : [];
 
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
@@ -71,7 +73,7 @@ export function RoutineSheet({ edit, kind0, onClose }: { edit: Routine | null; k
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 36, gap: 14 }}>
           <View style={{ alignItems: 'center' }}><View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: c.line }} /></View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text style={{ flex: 1, fontFamily: font.bold, fontSize: 18, color: c.ink }}>{edit ? 'Edit routine' : 'New routine'}</Text>
+            <Text style={{ flex: 1, fontFamily: font.bold, fontSize: 18, color: c.ink }}>{edit ? 'Edit routine' : from ? `Copy of ${from.name}` : 'New routine'}</Text>
             <Pressable onPress={onClose} accessibilityLabel="Close" style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }}>
               <Text style={{ fontSize: 14, color: c.ink2 }}>✕</Text>
             </Pressable>
@@ -166,6 +168,7 @@ export function RoutineSheet({ edit, kind0, onClose }: { edit: Routine | null; k
           {err && <Text style={s.error}>{err}</Text>}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {edit && <Pressable style={[s.outline, { minHeight: 52 }]} onPress={remove}><Text style={[s.outlineText, { color: c.danger }]}>Remove</Text></Pressable>}
+            {edit && onCopy && <Pressable style={[s.outline, { minHeight: 52 }]} onPress={() => onCopy(edit)} accessibilityLabel={`Copy ${edit.name} into a new routine`}><Text style={s.outlineText}>Copy</Text></Pressable>}
             <Pressable style={[s.primary, { flex: 1 }, busy && { opacity: 0.5 }]} disabled={busy} onPress={save}><Text style={s.primaryText}>{busy ? 'Saving…' : edit ? 'Save' : 'Add routine'}</Text></Pressable>
           </View>
         </ScrollView>

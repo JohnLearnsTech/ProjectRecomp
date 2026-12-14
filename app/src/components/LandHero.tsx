@@ -1,14 +1,14 @@
 // Today's opening lines in the Landscape look: whether the day is won (or what wins it), three
-// numbers, and the next routine with one tap to tick it. Written straight onto the sky, in the
+// numbers, and today's routines hour by hour, each ticked with one tap. Written straight onto the sky, in the
 // clear top-left the scene keeps free of stars.
 import { Pressable, Text, View } from 'react-native';
 import { floorFor } from '../domain/game';
 import { proteinFloor } from '../domain/plan';
-import { clock12 } from '../domain/routines';
 import { useDays } from '../lib/days';
 import { useGame } from '../lib/game';
 import { useRecomp } from '../lib/recomp';
-import { routinesChanged, setRoutineLog, useRoutines } from '../lib/routines';
+import { useRoutines } from '../lib/routines';
+import { RoutineChecks } from './RoutineChecks';
 import { font, glass, useTheme } from '../lib/theme';
 
 const n = (x: number) => Math.round(x).toLocaleString('en-IN');
@@ -46,20 +46,7 @@ export function LandHero() {
           <View style={{ flex: 1 }}><Text style={big}>{steps >= 10000 ? (steps / 1000).toFixed(1) : n(steps)}{steps >= 10000 ? <Text style={{ fontSize: 18 }}>k</Text> : null}</Text><Text style={small}>of {n(P.steps)} steps</Text></View>
         </View>
       )}
-      {P.inRange && next && <View style={{ height: 1, backgroundColor: c.lineSoft }} />}
-      {next && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Pressable onPress={() => setRoutineLog(next.r.id, maxDay, next.slot, { done: true, steps: next.r.steps.map((_, i) => i) }).then(routinesChanged).catch(() => {})}
-            accessibilityRole="checkbox" accessibilityState={{ checked: false }} accessibilityLabel={`Mark ${next.r.name} done`}
-            style={{ width: 46, height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: c.ink }} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: font.medium, fontSize: 17, color: c.ink }}>{next.r.name}{next.r.dose ? ` · ${next.r.dose}` : ''}</Text>
-            <Text style={{ fontFamily: font.regular, fontSize: 13.5, color: next.late ? c.warn : c.ink2, marginTop: 2 }}>
-              {next.time ? (next.late ? `Due at ${clock12(next.time)}` : clock12(next.time)) : 'Any time today'}{next.r.steps.length ? ` · ${next.r.steps.join(', ')}` : ''}
-            </Text>
-          </View>
-        </View>
-      )}
+      <RoutineChecks divider={P.inRange} />
       </View>}
     </View>
   );

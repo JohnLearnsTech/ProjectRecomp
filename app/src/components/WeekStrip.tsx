@@ -4,6 +4,7 @@ import { addKey, d, dayLetter, mondayOf } from '../domain/dates';
 import { useDays } from '../lib/days';
 import { useRecomp } from '../lib/recomp';
 import { font, useTheme } from '../lib/theme';
+import { landTone } from './Consistency';
 
 type Dot = 'out' | 'future' | 'empty' | 'pend' | 'full' | 'most' | 'some' | 'none';
 
@@ -31,7 +32,7 @@ export function WeekStrip() {
   const goRef = useRef(go); goRef.current = (n) => { if ((n < 0 && canPrev) || (n > 0 && canNext)) go(n); };
 
   const dotColor = (s: Dot | undefined) =>
-    s === 'full' ? c.cat.move.fill : s === 'most' ? c.cat.move.fill + '8c' : s === 'some' ? c.line : s === 'none' ? c.warn : 'transparent';
+    landTone(c, s ?? '')?.bg ?? (s === 'full' ? c.cat.move.fill : s === 'most' ? c.cat.move.fill + '8c' : s === 'some' ? c.line : s === 'none' ? c.warn : 'transparent');
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }} {...pan.panHandlers}>

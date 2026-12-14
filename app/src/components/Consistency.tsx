@@ -8,13 +8,29 @@ import { useInfo } from './ui';
 
 export const DOT_NAME: Record<string, string> = { full: 'all done', most: 'most done', some: 'some done', none: 'missed', empty: 'nothing logged', pend: 'today, in progress', future: 'ahead', out: 'outside the plan' };
 /** Colours for r19's dot and calendar states. Lightness differs, not hue alone. */
-export const dotFill = (c: Palette, st: string) =>
-  st === 'full' ? c.cat.move.fill : st === 'most' ? c.cat.move.fill + '8c' : st === 'some' ? c.cat.move.fill + '40' : st === 'none' ? c.warnSoft : 'transparent';
+export const dotFill = (c: Palette, st: string) => landTone(c, st)?.bg ?? (
+  st === 'full' ? c.cat.move.fill : st === 'most' ? c.cat.move.fill + '8c' : st === 'some' ? c.cat.move.fill + '40' : st === 'none' ? c.warnSoft : 'transparent');
+
+/** The Landscape look has one quiet accent (moonlight, or deep green by day), so shades of it all
+ * looked alike on the sky. There, each state gets its own hue as well as its own lightness:
+ * green all done, gold half or more, orange under half, red missed. Night and day each tuned. */
+const TONES = {
+  night: { full: '#74D38E', most: '#E9C45C', some: '#EE8B4C', none: '#E2605A', on: '#0B1124' },
+  day: { full: '#2E8B4F', most: '#C79412', some: '#CC6424', none: '#B3362D', on: '#FFFFFF' },
+};
+const lum = (h: string) => { const n = (i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16) / 255; return 0.2126 * n(0) + 0.7152 * n(1) + 0.0722 * n(2); };
+/** The state's colour on the sky (Landscape only), with the colour for a number on it; null elsewhere. */
+export const landTone = (c: Palette, st: string): { bg: string; fg: string } | null => {
+  if (c.look !== 'landscape') return null;
+  const t = lum(c.ink) > 0.5 ? TONES.night : TONES.day;
+  const k = ({ full: 'full', most: 'most', some: 'some', none: 'none', 'k-full': 'full', 'k-most': 'most', 'k-some': 'some', 'k-none': 'none', 'k-met': 'full', 'k-miss': 'none', 'k-over': 'none' } as Record<string, keyof typeof t>)[st];
+  return k ? { bg: t[k], fg: k === 'most' && t === TONES.day ? '#1E1606' : t.on } : null;
+};
 
 /** r19 .cs-d on Today's card: shades of the accent's ink over the soft line colour. */
-const csFill = (c: Palette, st: string) =>
-  st === 'full' ? c.cat.move.ink : st === 'most' ? mix(c.cat.move.ink, c.lineSoft, 0.58) : st === 'some' ? mix(c.cat.move.ink, c.lineSoft, 0.26)
-    : st === 'none' ? mix(c.warn, c.lineSoft, 0.45) : st === 'future' || st === 'out' ? 'transparent' : c.lineSoft;
+const csFill = (c: Palette, st: string) => landTone(c, st)?.bg ??
+  (st === 'full' ? c.cat.move.ink : st === 'most' ? mix(c.cat.move.ink, c.lineSoft, 0.58) : st === 'some' ? mix(c.cat.move.ink, c.lineSoft, 0.26)
+    : st === 'none' ? mix(c.warn, c.lineSoft, 0.45) : st === 'future' || st === 'out' ? 'transparent' : c.lineSoft);
 
 /** Today's Consistency card: four Monday-to-Sunday weeks, one pill a day; tap opens Progress. */
 export function ConsistencyCard() {
@@ -47,6 +63,16 @@ export function ConsistencyCard() {
           </View>
         ))}
       </View>
+      {c.look === 'landscape' && (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 6 }}>
+          {([['full', 'All done'], ['most', 'Half or more'], ['some', 'Under half'], ['none', 'Missed']] as const).map(([k, l]) => (
+            <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: csFill(c, k) }} />
+              <Text style={s.label}>{l}</Text>
+            </View>
+          ))}
+        </View>
+      )}
       <Text style={s.label}>
         {due ? <><Text style={{ fontFamily: font.bold, color: c.ink }}>{done}</Text> of {due} sessions this week</> : null}
         {due && hp != null ? '   ·   ' : ''}
