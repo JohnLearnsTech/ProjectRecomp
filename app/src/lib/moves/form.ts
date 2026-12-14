@@ -49,6 +49,12 @@ const ankle = (g: Geo, s: S) => { const x = j(g, s); return ang(x.knee, x.ank, x
 /** How far p is in front of the shoulders (along the way the chest faces). */
 const ahead = (g: Geo, p: P) => dot(sub(p, g.sh), fwd(g));
 const vertical = (g: Geo) => Math.abs(lean(g));
+/** Shin angle from vertical, + the knee ahead of the ankle (side view). */
+const shin = (g: Geo, s: S) => { const x = j(g, s); return deg(Math.atan2(x.knee[0] - x.ank[0], x.ank[1] - x.knee[1])); };
+/** How far a straight leg reaches behind the torso line: hip extension (side view). */
+const legBehind = (g: Geo, s: S) => { const x = j(g, s); return apart(sub(x.ank, x.hip), [-g.u[0], -g.u[1]]); };
+/** Hip flexion: 0 standing, 90 sitting. */
+const hipFlexion = (g: Geo, s: S) => 180 - apart(sub(j(g, s).knee, j(g, s).hip), g.u);
 
 type Ctx = { m: Move; fr: Geo[]; A: Geo; B: Geo; arms: S[]; poses: ReturnType<typeof between>[] };
 type Rule = (c: Ctx, need: (ok: boolean, msg: string) => void) => void;
@@ -454,10 +460,16 @@ export const RULES: Record<string, Rule> = {
     inR(need, 'back knee straight', knee(B, back), 170, 180);
     inR(need, 'body in line with the back leg', bodyLine(B, back), -12, 12);
     need(knee(B, frontLeg(B)) <= 160, 'front knee should bend');
+    // Knee-straight ankle bend, standing: about 25° on average, less in tight calves.
+    inR(need, 'back ankle bend at the stretch', shin(B, back), 12, 24);
+    need(shin(c.A, back) <= shin(B, back) - 6, 'should lean in from a taller start');
   },
   anklerock: (c, need) => {
     every(c, (g) => inR(need, 'front heel down', footAng(g, 'N'), -4, 4));
     need(c.B.kneeN[0] >= c.B.toeN[0] - 4, 'knee should travel over the toes');
+    // Knee-bent ankle bend, standing: about 39° on average, under 30° counts as stiff.
+    inR(need, 'front shin at the end', shin(c.B, 'N'), 25, 38);
+    inR(need, 'front shin at the start', shin(c.A, 'N'), -2, 12);
     every(c, (g) => inR(need, 'lean', vertical(g), 0, 20));
   },
   chest: (c, need) => {
@@ -465,13 +477,21 @@ export const RULES: Record<string, Rule> = {
     const x = j(c.B, 'N');
     inR(need, 'elbow at shoulder height', x.elb[1] - x.sh[1], -10, 10);
     need(x.wri[1] < x.elb[1] - 15 && Math.abs(x.wri[0] - x.elb[0]) <= 8, 'forearm should stand up the frame');
+    // The arm goes behind the body by the shoulder's horizontal abduction: about 45° at most, a
+    // gentle stretch near 30°. Side on, the upper arm shows sin(angle) of its length.
+    const behind = (p: ReturnType<typeof between>) => deg(Math.asin(Math.min(1, p.uN ?? 1)));
+    inR(need, 'arm behind the body at the stretch', behind(c.poses[c.poses.length - 1]), 20, 38);
+    inR(need, 'arm behind the body at the start', behind(c.poses[0]), 0, 15);
   },
   hipflexor: (c, need) => {
     const B = c.B, f = frontLeg(B), b = other(f);
     inR(need, 'back knee', knee(B, b), 160, 180);
     need(footAng(B, b) <= -15, 'back heel should be up');
-    inR(need, 'front knee', knee(B, f), 80, 125);
+    inR(need, 'front knee', knee(B, f), 140, 180);
     every(c, (g) => inR(need, 'tall torso', vertical(g), 0, 10));
+    // Hip extension averages about 17°; with the tuck a little leg angle is a full stretch.
+    inR(need, 'back leg behind the torso', legBehind(B, b), 12, 28);
+    need(legBehind(c.A, b) <= legBehind(B, b) - 5, 'hips should shift forward from the start');
   },
   figure4: (c, need) => {
     every(c, (g) => need(dist(g.ankN, g.kneeF) <= 14, 'ankle should rest on the other knee'));
@@ -485,6 +505,8 @@ export const RULES: Record<string, Rule> = {
     const [top, bot] = ends(c, lean);
     inR(need, 'start lean', vertical(top), 0, 8);
     inR(need, 'hinge', lean(bot), 20, 60);
+    // Straight-leg hip flexion is 70-90° in most people; stop short of the end.
+    inR(need, 'raised-leg hip flexion', hipFlexion(bot, 'N'), 55, 85);
   },
   latstretch: (c, need) => {
     const B = c.B;
@@ -507,13 +529,15 @@ export const RULES: Record<string, Rule> = {
   },
   rotation: (c, need) => {
     need(dist(c.A.hip, c.B.hip) < 1 && dist(c.A.ankN, c.B.ankN) < 1 && dist(c.A.ankF, c.B.ankF) < 1, 'hips and feet stay still');
-    c.poses.slice(0, 1).concat(c.poses.slice(-1)).forEach((p) => need((p.sw ?? 1) <= 0.8, 'shoulders should turn'));
+    // Trunk rotation with the hips still is about 30-35° each way: shoulders seen at cos(angle).
+    c.poses.slice(0, 1).concat(c.poses.slice(-1)).forEach((p) => inR(need, 'shoulder turn', deg(Math.acos(p.sw ?? 1)), 25, 40));
     every(c, (g) => inR(need, 'lean', vertical(g), 0, 2));
   },
   neck: (c, need) => {
     every(c, (g) => { inR(need, 'lean', vertical(g), 0, 2); inR(need, 'shoulders level', g.shN[1] - g.shF[1], -2, 2); });
     const t = (c.poses[c.poses.length - 1].tilt ?? 0);
-    inR(need, 'tilt', Math.abs(t), 18, 35);
+    // Side-bend averages about 45°; a gentle stretch stays well inside it.
+    inR(need, 'tilt', Math.abs(t), 25, 35);
     need(Math.abs(c.poses[0].tilt ?? 0) <= 2, 'should start upright');
   },
 };
@@ -546,7 +570,7 @@ export function check(m: Move & { fam?: string; one?: boolean }): string[] {
     if (!front) {
       for (const s of ['N', 'F'] as S[]) {
         const legFull = ((s === 'N' ? p.lN : p.lF) ?? 1) >= 0.95 && ((s === 'N' ? p.cN : p.cF) ?? 1) >= 0.95;
-        const armFull = ((s === 'N' ? p.aN : p.aF) ?? 1) >= 0.95;
+        const armFull = ((s === 'N' ? p.aN : p.aF) ?? 1) >= 0.95 && ((s === 'N' ? p.uN : p.uF) ?? 1) >= 0.95;
         if (legFull) need(kneeFlex(g, s) >= -3, `knee ${s} bends backward`);
         if (armFull) need(elbowFlex(g, s) >= -3, `elbow ${s} bends backward`);
       }

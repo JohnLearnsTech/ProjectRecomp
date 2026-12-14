@@ -238,10 +238,10 @@ const ohExt: Move = {
 
 const ankleRocks: Move = {
   fam: 'anklerock',
-  props: [{ k: 'wall', x: 232 }],
-  a: { hip: r1(hipOver([200, ANK], 8, 130)), lean: 10, fN: [200, ANK], fF: [150, ANK], hN: [229, 62], hF: [229, 64] },
-  b: { hip: r1(hipOver([200, ANK], 20.5, 115)), lean: 10, fN: [200, ANK], fF: [150, ANK], hN: [229, 62], hF: [229, 64] },
-  dur: 2.4,
+  props: [{ k: 'wall', x: 240 }],
+  a: { hip: r1(hipOver([200, ANK], 5, 140)), lean: 10, fN: [200, ANK], fF: [152, ANK], hN: [237, 50], hF: [237, 52] },
+  b: { hip: r1(hipOver([200, ANK], 32, 112)), lean: 10, fN: [200, ANK], fF: [152, ANK], hN: [237, 50], hF: [237, 52] },
+  dur: 2.6,
 };
 
 const kneeCircles: Move = {
@@ -261,25 +261,26 @@ const wallSlides: Move = {
 
 const rotations: Move = {
   fam: 'rotation',
-  a: { v: 'f', hip: [150, 89], fN: [140, ANK], fF: [160, ANK], sw: 0.6, hN: [149, 63], hF: [129, 61] },
-  b: { v: 'f', hip: [150, 89], fN: [140, ANK], fF: [160, ANK], sw: 0.6, hN: [171, 63], hF: [151, 61] },
-  hold: 0.08, dur: 3.2,
+  a: { v: 'f', hip: [150, 89], fN: [140, ANK], fF: [160, ANK], sw: 0.85, hN: [152, 63], hF: [130, 61] },
+  m: { v: 'f', hip: [150, 89], fN: [140, ANK], fF: [160, ANK], sw: 1, hN: [161, 63], hF: [139, 61] },
+  b: { v: 'f', hip: [150, 89], fN: [140, ANK], fF: [160, ANK], sw: 0.85, hN: [170, 63], hF: [148, 61] },
+  hold: 0.08, dur: 4,
 };
 
 const doorway: Move = {
   fam: 'chest',
   props: [{ k: 'slab', a: [121, 0], b: [121, 178], w: 9 }],
-  a: { hip: [150, 94], lean: 0, fN: [175, ANK], fF: [140, ANK], armN: [-90, 270], aN: 0.8, armF: [6, 170] },
-  b: { hip: [153, 95.5], lean: 4, fN: [175, ANK], fF: [140, ANK], armN: [-90, 270], aN: 0.94, armF: [6, 170] },
-  hold: 0.4, dur: 4,
+  a: { hip: [129, 94], lean: 0, fN: [156, ANK], fF: [112, ANK], armN: [-90, 270], uN: 0.17, armF: [6, 170] },
+  b: { hip: [136, 95.5], lean: 4, fN: [156, ANK], fF: [112, ANK], armN: [-90, 270], uN: 0.5, armF: [6, 170] },
+  hold: 0.4, dur: 4.5,
 };
 
 const hipFlexor: Move = {
   fam: 'hipflexor',
-  props: [{ k: 'counter', x1: 230, x2: 300, h: 86 }],
-  a: { hip: r1(hipOver([200, ANK], 18, 118)), lean: 0, fN: [200, ANK], fF: [132, 165], tF: -55, hN: [232, 88], hF: [232, 89] },
-  b: { hip: r1(hipOver([200, ANK], 25, 110)), lean: 0, fN: [200, ANK], fF: [132, 165], tF: -55, hN: [232, 88], hF: [232, 89] },
-  hold: 0.4, dur: 4,
+  props: [{ k: 'counter', x1: 212, x2: 300, h: 86 }],
+  a: { hip: [170, 91], lean: 0, fN: [182, ANK], fF: [148, 165], tF: -55, hN: [213, 84], hF: [213, 85] },
+  b: { hip: [179, 90], lean: 0, fN: [182, ANK], fF: [148, 165], tF: -55, hN: [213, 84], hF: [213, 85] },
+  hold: 0.4, dur: 4.5,
 };
 
 const figure4: Move = (() => {
@@ -305,10 +306,10 @@ const hamstring: Move = {
 
 const calfStretch: Move = {
   fam: 'calfstretch',
-  props: [{ k: 'wall', x: 232 }],
-  a: { hip: r1(at([110, ANK], 150, 81.9)), lean: 30, fN: [190, ANK], fF: [110, ANK], tF: 0, hN: [229, 72], hF: [229, 74] },
-  b: { hip: r1(at([110, ANK], 144, 81.9)), lean: 36, fN: [190, ANK], fF: [110, ANK], tF: 0, hN: [229, 72], hF: [229, 74] },
-  hold: 0.4, dur: 4,
+  props: [{ k: 'wall', x: 190 }],
+  a: { hip: r1(at([112, ANK], 171, 81.9)), lean: 9, fN: [137, ANK], fF: [112, ANK], tF: 0, hN: [188, 60], hF: [188, 62] },
+  b: { hip: r1(at([112, ANK], 160, 81.9)), lean: 20, fN: [137, ANK], fF: [112, ANK], tF: 0, hN: [188, 60], hF: [188, 62] },
+  hold: 0.4, dur: 4.5,
 };
 
 const latStretch: Move = {
@@ -323,7 +324,7 @@ const neck: Move = {
   fam: 'neck',
   props: chairFront(130),
   a: { v: 'f', hip: [150, 126], fN: [134, ANK], fF: [166, ANK], lN: 0.3, lF: 0.3, hN: [126, 134], hF: [162, 128], tilt: 0 },
-  b: { v: 'f', hip: [150, 126], fN: [134, ANK], fF: [166, ANK], lN: 0.3, lF: 0.3, hN: [126, 134], hF: [162, 128], tilt: 25 },
+  b: { v: 'f', hip: [150, 126], fN: [134, ANK], fF: [166, ANK], lN: 0.3, lF: 0.3, hN: [126, 134], hF: [162, 128], tilt: 32 },
   hold: 0.4, dur: 4,
 };
 

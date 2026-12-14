@@ -176,6 +176,23 @@ Researched December 2026. Sources are listed per family.
 - Figure-4: sit tall, ankle over the opposite knee, lean forward from the hips.
 - Neck side-bend: ear toward shoulder, gently (≤ 35°), shoulders level.
 - Lat stretch: hands on the counter edge, arms in line with the torso, hips back, chest sinks.
+- Range of motion. A stretch goes to a joint's end range, never past what a joint can do, and starts from a taller,
+  easier position so the drawing shows the move into it:
+  - Calf stretch (knee straight): back shin 12-24° forward at the stretch. Standing, knee-straight ankle bend
+    averages about 25°, and tight calves are common.
+  - Ankle rocks (knee bent): front shin from about upright to 25-38° forward. Knee-bent ankle bend averages
+    about 39°; under 30° counts as stiff.
+  - Hip flexor: back leg 12-28° behind the torso with the torso tall. Hip extension averages about 17°, and the
+    pelvic tuck adds to it, so a short stance is a full stretch. Front knee stays long (140°+).
+  - Doorway chest: upper arm 20-38° behind the body at the stretch (shoulder horizontal abduction is about 45°
+    at most), from close to the frame.
+  - Hamstring: raised-leg hip flexion 55-85° (straight-leg hip flexion is 70-90° in most people).
+  - Torso rotation: 25-40° each way with the hips still (thoracolumbar rotation is about 30°).
+  - Neck side-bend: 25-35° (about 45° is a full range).
+  - Range sources: [Normal weight-bearing dorsiflexion, knee straight and bent](https://pmc.ncbi.nlm.nih.gov/articles/PMC4118219),
+    [Gastrocnemius tightness in the population](https://pubmed.ncbi.nlm.nih.gov/30321953/),
+    [Physiopedia range of motion norms](https://www.physio-pedia.com/Range_of_Motion_Normative_Values),
+    [Joint range of motion table](https://wikem.org/wiki/Range_of_motion_by_joint).
 - Sources: [Illinois Extension wall calf stretch](https://eat-move-save.extension.illinois.edu/move/exercise/wall-calf-stretch),
   [Michigan Medicine stretching](https://hr.umich.edu/node/189818),
   [Physitrack wall slide](https://www.physitrack.com/exercise-library/how-to-perform-the-wall-slide-exercise),

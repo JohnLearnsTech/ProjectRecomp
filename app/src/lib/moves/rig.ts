@@ -32,6 +32,8 @@ export type Pose = {
   tN?: number; tF?: number;
   /** Arm length seen, 0-1: under 1 when an arm points at the viewer. */
   aN?: number; aF?: number;
+  /** Upper arm length seen, 0-1, on its own: an upper arm out to the side in side view (doorway stretch). */
+  uN?: number; uF?: number;
   /** Front view: torso length seen (a forward lean shortens it), shoulder width seen (a twist
    * narrows it) and head tilt to the side in degrees. */
   tl?: number; sw?: number; tilt?: number;
@@ -98,8 +100,8 @@ export function solve(p: Pose): Geo {
   const [kneeN, ankN] = limb(hipN, p.fN, p.legN, L.thigh * (p.lN ?? 1), L.shin * (p.cN ?? 1), p.kN ?? (front ? -1 : 1), sN, true);
   const [kneeF, ankF] = limb(hipF, p.fF, p.legF, L.thigh * (p.lF ?? 1), L.shin * (p.cF ?? 1), p.kF ?? 1, 1, true);
   const aN = p.aN ?? 1, aF = p.aF ?? 1;
-  const [elbN, wriN] = limb(shN, p.hN, p.armN, L.upper * aN, L.fore * aN, p.eN ?? -1, sN, false);
-  const [elbF, wriF] = limb(shF, p.hF, p.armF, L.upper * aF, L.fore * aF, p.eF ?? (front ? 1 : -1), 1, false);
+  const [elbN, wriN] = limb(shN, p.hN, p.armN, L.upper * aN * (p.uN ?? 1), L.fore * aN, p.eN ?? -1, sN, false);
+  const [elbF, wriF] = limb(shF, p.hF, p.armF, L.upper * aF * (p.uF ?? 1), L.fore * aF, p.eF ?? (front ? 1 : -1), 1, false);
   const toe = (a: P, deg: number | undefined, side: number): P => {
     if (front) return [a[0] + side * 5, a[1] + 4];
     const r = ((deg ?? 0) * Math.PI) / 180;
@@ -139,7 +141,7 @@ export function between(a: Pose, b: Pose, t: number): Pose {
     fN: mixO(a.fN, b.fN, t), fF: mixO(a.fF, b.fF, t), hN: mixO(a.hN, b.hN, t), hF: mixO(a.hF, b.hF, t),
     armN: mixQ(a.armN, b.armN, t), armF: mixQ(a.armF, b.armF, t), legN: mixQ(a.legN, b.legN, t), legF: mixQ(a.legF, b.legF, t),
     kN: a.kN, kF: a.kF, eN: a.eN, eF: a.eF, tN: mixN(a.tN, b.tN, t), tF: mixN(a.tF, b.tF, t),
-    aN: mixN(a.aN ?? 1, b.aN ?? 1, t), aF: mixN(a.aF ?? 1, b.aF ?? 1, t),
+    aN: mixN(a.aN ?? 1, b.aN ?? 1, t), aF: mixN(a.aF ?? 1, b.aF ?? 1, t), uN: mixN(a.uN ?? 1, b.uN ?? 1, t), uF: mixN(a.uF ?? 1, b.uF ?? 1, t),
     tl: mixN(a.tl ?? 1, b.tl ?? 1, t), sw: mixN(a.sw ?? 1, b.sw ?? 1, t), tilt: mixN(a.tilt, b.tilt, t),
     lN: mixN(a.lN ?? 1, b.lN ?? 1, t), lF: mixN(a.lF ?? 1, b.lF ?? 1, t),
     cN: mixN(a.cN ?? 1, b.cN ?? 1, t), cF: mixN(a.cF ?? 1, b.cF ?? 1, t),
