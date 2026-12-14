@@ -5,6 +5,10 @@ import type { Geo, P, Pose } from './rig';
 
 type Hand = 'N' | 'F';
 type Joint = 'hip' | 'kneeN' | 'kneeF' | 'ankN' | 'ankF' | 'elbN' | 'wriN' | 'shN';
+const end = (g: Geo, e: P | Hand | Joint): P => {
+  'worklet';
+  return typeof e !== 'string' ? e : e === 'N' ? g.wriN : e === 'F' ? g.wriF : g[e];
+};
 export type Prop =
   | { k: 'chair'; x: number; back?: 1 | -1; h?: number } // x: front edge of the seat; back: which side the backrest is (-1 left)
   | { k: 'bench'; x1: number; x2: number; h: number }
@@ -21,7 +25,7 @@ export type Prop =
   | { k: 'pad'; x: number; y: number; w: number; h: number } // a machine's seat or pad
   | { k: 'frame'; x: number; top: number } // a cable machine's upright, pulley at the top
   | { k: 'db'; at: Hand; o: 'end' | 'h' | 'v' }
-  | { k: 'band'; from: P | Hand; to: Hand }
+  | { k: 'band'; from: P | Hand | Joint; to: Hand | Joint }
   | { k: 'cable'; from: P; to: Hand | 'NF' }
   | { k: 'bar'; o: 'end' | 'h'; plates?: boolean }; // a bar held in both hands; plates: a loaded barbell
 
@@ -91,7 +95,7 @@ function held(p: Prop, c: Colors): El[] {
     }
     case 'band': {
       const from = p.from, to = p.to;
-      return [seg(c.band, 2.6, (g) => { 'worklet'; return [typeof from === 'string' ? wri(g, from) : from, wri(g, to)]; })];
+      return [seg(c.band, 2.6, (g) => { 'worklet'; return [end(g, from), end(g, to)]; })];
     }
     case 'cable': {
       const from = p.from, to = p.to;
@@ -205,6 +209,17 @@ export function build(m: Move, c: Colors, room = true): El[] {
   if (front) out.push(...leg(false), ...leg(true), ...torso, ...head, ...arm(false), ...arm(true), ...heldEls);
   else out.push(...arm(true), ...leg(true), ...torso, ...head, ...leg(false), ...arm(false), ...heldEls);
   return out;
+}
+
+/** How far to move the whole drawing down so a raised figure (on a step, on its toes, arms
+ * overhead) stays in the frame. The floor has 22 px to spare below it. */
+export function fitY(m: Move, solveAt: (t: number) => Geo): number {
+  let top = 99;
+  for (let i = 0; i <= 10; i++) {
+    const g = solveAt(i / 10);
+    top = Math.min(top, g.head[1] - 14, g.wriN[1] - 9, g.wriF[1] - 9);
+  }
+  return Math.max(0, Math.min(12, Math.ceil(3 - top)));
 }
 
 const hsl = (hex: string): [number, number, number] => {

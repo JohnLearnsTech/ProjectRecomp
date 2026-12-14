@@ -1,6 +1,7 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { SceneHost } from '../../components/SceneHost';
 import { ExerciseGuide } from '../../components/ExerciseGuide';
+import { MovePlayer, MoveThumb } from '../../components/MoveView';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Linking, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
@@ -338,6 +339,7 @@ export default function Session() {
 function WarmUp() {
   const { c, s } = useTheme('train');
   const [open, setOpen] = useState(true);
+  const [show, setShow] = useState<string | null>(null);
   return (
     <View style={[s.card, { gap: 6 }]}>
       <Pressable onPress={() => setOpen(!open)} accessibilityState={{ expanded: open }} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 32, alignItems: 'center' }}>
@@ -345,9 +347,16 @@ function WarmUp() {
         <Text style={{ color: c.muted, fontSize: 16 }}>{open ? '–' : '+'}</Text>
       </Pressable>
       {open && WARM.map(([nm, how]) => (
-        <View key={nm} style={{ gap: 1 }}>
-          <Text style={[s.body2, { color: c.ink }]}>{nm}</Text>
-          {!!how && <Text style={s.label}>{how}</Text>}
+        <View key={nm} style={{ gap: 6 }}>
+          <Pressable onPress={() => setShow(show === nm ? null : nm)} accessibilityRole="button" accessibilityState={{ expanded: show === nm }}
+            accessibilityHint="Shows how it's done" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <MoveThumb name={nm} size={40} />
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text style={[s.body2, { color: c.ink }]}>{nm}</Text>
+              {!!how && <Text style={s.label}>{how}</Text>}
+            </View>
+          </Pressable>
+          {show === nm && <MovePlayer name={nm} />}
         </View>
       ))}
     </View>

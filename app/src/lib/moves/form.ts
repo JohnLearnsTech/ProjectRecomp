@@ -374,6 +374,25 @@ export const RULES: Record<string, Rule> = {
     inR(need, 'weight beside the hip', g.wriN[1] - g.hip[1], -20, 20);
     inR(need, 'shoulders level', g.shN[1] - g.shF[1], -2, 2);
   }),
+  bandcurl: (c, need) => {
+    every(c, (g) => {
+      inR(need, 'lean', vertical(g), 0, 8);
+      inR(need, 'standing knee', knee(g, 'F'), 165, 180);
+      inR(need, 'working thigh off vertical', apart(sub(g.kneeN, g.hipN), [0, 1]), 0, 15);
+    });
+    const [cur, str] = ends(c, (g) => knee(g, 'N'));
+    inR(need, 'straight knee', knee(str, 'N'), 160, 180);
+    inR(need, 'curled knee', knee(cur, 'N'), 70, 100);
+  },
+  abduction: (c, need) => {
+    every(c, (g) => {
+      inR(need, 'side lean', vertical(g), 0, 4);
+      inR(need, 'standing knee', knee(g, 'F'), 165, 180);
+      inR(need, 'working knee', knee(g, 'N'), 160, 180);
+    });
+    need(dist(c.A.hip, c.B.hip) < 1, 'hips should stay put');
+    inR(need, 'leg out to the side', apart(sub(c.B.ankN, c.B.hipN), [0, 1]), 20, 45);
+  },
   march: (c, need) => {
     every(c, (g) => inR(need, 'lean', vertical(g), 0, 8));
     const B = c.B;
@@ -501,6 +520,9 @@ export const RULES: Record<string, Rule> = {
 
 function pushArms(c: Ctx, need: (ok: boolean, msg: string) => void) {
   const [bot, top] = ends(c, (g) => elbow(g, 'N'));
+  // Hands below and ahead of the shoulders: the body leans onto them, never lies under them.
+  every(c, (g) => need(g.wriN[1] > g.shN[1] && ahead(g, g.wriN) > 0, 'hands should be under and ahead of the shoulders'));
+  every(c, (g) => inR(need, 'body angle from upright', lean(g), 15, 80));
   inR(need, 'top elbow', elbow(top, 'N'), 155, 180);
   inR(need, 'bottom elbow', elbow(bot, 'N'), 60, 110);
   inR(need, 'arm square to the body at the top', apart(sub(top.wriN, top.shN), top.u), 60, 110);

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ExerciseGuide, ExerciseThumb, prefetchExercises } from '../../../components/ExerciseGuide';
+import { MovePlayer, MoveThumb } from '../../../components/MoveView';
 import { Linking, Modal, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Nudge } from '../../../components/Consistency';
@@ -244,6 +245,7 @@ function MobBlock({ title, items, foot, startOpen }: { title: string; items: str
           {items.map((r, i) => { const q = r.split('|'); return (
             <View key={q[0]} style={{ paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.lineSoft, gap: 4 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <MoveThumb name={q[0]} size={40} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={{ fontFamily: font.regular, fontSize: 13.5, color: c.ink }}>{q[0]}</Text>
                   <Text style={{ fontFamily: font.regular, fontSize: 11.5, color: c.muted }}>{q[1]}</Text>
@@ -251,6 +253,7 @@ function MobBlock({ title, items, foot, startOpen }: { title: string; items: str
                 {!!q[2] && <Tool label={`How to do ${q[0]}`} glyph="i" on={tips[q[0]]} onPress={() => setTips((o) => ({ ...o, [q[0]]: !o[q[0]] }))} />}
                 <Tool label={`Watch ${q[0]} on YouTube`} icon="play" onPress={() => Linking.openURL(ytHref(q[0]))} />
               </View>
+              {tips[q[0]] && <MovePlayer name={q[0]} />}
               {tips[q[0]] && !!q[2] && <Text style={[s.body2, { fontSize: 13, lineHeight: 19 }]}>{q[2]}</Text>}
             </View>
           ); })}

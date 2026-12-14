@@ -5,14 +5,20 @@ import { Image, Pressable, Text, View } from 'react-native';
 import Body, { type ExtendedBodyPart, type Slug } from 'react-native-body-highlighter';
 import { exInfo, muscleWords, REGION } from '../domain/exinfo';
 import { font, mix, useTheme } from '../lib/theme';
+import { hasDrawing, MovePlayer, MoveThumb } from './MoveView';
 
 /** Fetch the photos for a session ahead of time, so they are there in a gym with poor signal. */
 export function prefetchExercises(names: string[]) {
-  names.forEach((n) => exInfo(n).frames?.forEach((u) => { Image.prefetch(u).catch(() => {}); }));
+  names.filter((n) => !hasDrawing(n)).forEach((n) => exInfo(n).frames?.forEach((u) => { Image.prefetch(u).catch(() => {}); }));
 }
 
 /** The small picture on an exercise row; a plain tile when there is no photo. */
 export function ExerciseThumb({ name, size = 46 }: { name: string; size?: number }) {
+  if (hasDrawing(name)) return <MoveThumb name={name} size={size} />;
+  return <PhotoThumb name={name} size={size} />;
+}
+
+function PhotoThumb({ name, size }: { name: string; size: number }) {
   const { c } = useTheme('train');
   const f = exInfo(name).frames;
   const [bad, setBad] = useState(false);
@@ -58,12 +64,15 @@ export function ExerciseGuide({ name, framesOnly, noFrames }: { name: string; fr
       <Text style={{ fontFamily: font.regular, fontSize: 11, color: c.muted }}>{side === 'front' ? 'Front' : 'Back'}</Text>
     </View>
   );
-  if (!x.frames && !data.length) return null;
-  if (framesOnly) return x.frames ? <Frames frames={x.frames} name={name} /> : null;
+  // A drawing, when there is one, replaces the photos (and the "similar movement" note).
+  const drawn = hasDrawing(name);
+  const demo = drawn ? <MovePlayer name={name} /> : x.frames ? <Frames frames={x.frames} name={name} /> : null;
+  if (!demo && !data.length) return null;
+  if (framesOnly) return demo;
   return (
     <View style={{ gap: 10 }}>
-      {x.frames && !noFrames && <Frames frames={x.frames} name={name} />}
-      {x.frames && x.like && <Text style={[s.label, { marginTop: -4 }]}>Shown: {x.like}, a similar movement. Follow the notes for your version.</Text>}
+      {!noFrames && demo}
+      {!drawn && x.frames && x.like && <Text style={[s.label, { marginTop: -4 }]}>Shown: {x.like}, a similar movement. Follow the notes for your version.</Text>}
       {data.length > 0 && (
         <View style={{ borderRadius: 14, borderWidth: 1, borderColor: c.lineSoft, backgroundColor: c.surface, padding: 12, gap: 10 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-evenly' }}>{body('front')}{body('back')}</View>

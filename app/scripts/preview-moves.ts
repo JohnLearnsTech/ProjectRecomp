@@ -4,7 +4,7 @@
 import { mkdirSync, writeFileSync } from 'fs';
 import { MOVES } from '../src/lib/moves/library';
 import { between, phase, solve } from '../src/lib/moves/rig';
-import { build, colorsFrom, type El } from '../src/lib/moves/scene';
+import { build, colorsFrom, fitY, type El } from '../src/lib/moves/scene';
 
 const mix = (a: string, b: string, p: number) => {
   const ch = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
@@ -25,11 +25,12 @@ for (const [theme, [fill, ink, surface, dark]] of Object.entries(THEMES)) {
   mkdirSync(`${out}/${theme}`, { recursive: true });
   names.forEach((n, i) => {
     const m = MOVES[n], els: El[] = build(m, c), dur = m.dur ?? 3, frames = Math.round(dur * FPS);
+    const dy = fitY(m, (t) => solve(between(m.a, m.b, t)));
     for (let f = 0; f < frames; f++) {
       const g = solve(between(m.a, m.b, phase(f / frames, m.hold ?? 0.12)));
       const body = els.map((e) => `<${e.t} ${attrs({ ...e.a, ...(e.d ? e.d(g) : {}) })}/>`).join('');
       writeFileSync(`${out}/${theme}/${i}-${String(f).padStart(3, '0')}.svg`,
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" width="300" height="200"><rect width="300" height="200" fill="${c.bg}"/>${body}</svg>`);
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" width="300" height="200"><rect width="300" height="200" fill="${c.bg}"/><g transform="translate(0 ${dy})">${body}</g></svg>`);
     }
   });
 }

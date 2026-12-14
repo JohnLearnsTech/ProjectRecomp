@@ -157,6 +157,16 @@ Researched December 2026. Sources are listed per family.
   [Michigan Medicine heel raise on a step](https://uofmhealth.org/health-library/abk7469),
   [Muscle & Strength seated calf raise](https://www.muscleandstrength.com/exercises/seated-calf-raise.html).
 
+## Standing band leg curl and hip abduction
+- Leg curl: standing leg straight, torso upright (within 8°), the working thigh stays near vertical (within 15°,
+  not flaring behind), the heel curls toward the glute to about 90°.
+- Hip abduction: torso upright with no lean away (within 4°), toes forward, both knees long, the leg moves out
+  20-45° and the hips stay put.
+- Sources: [WorkoutLabs standing band hamstring curl](https://workoutlabs.com/exercise-guide/standing-supported-resistance-band-hamstring-curls/),
+  [PureGym banded hamstring curl](https://www.puregym.com/exercises/legs/hamstring-exercises/hamstring-curls/banded-hamstring-curl/),
+  [WebMD hip abduction](https://webmd.com/fitness-exercise/how-to-do-hip-abduction-exercises),
+  [Physitrack standing resisted hip abduction](https://us.physitrack.com/home-exercise-video/resisted-hip-abduction-%2528standing%2529).
+
 ## Stretches and mobility
 - Calf stretch: back knee straight, back heel down. Ankle rocks: heel stays down as the knee goes past the toes.
 - Doorway chest: elbow at shoulder height on the frame, step through gently.
