@@ -197,8 +197,10 @@ export function makeDays({ entries, engine, MAXDAY, habits, bands }: DaysCtx) {
     for (let i = upto - 1; i >= 0; i--) {
       const k = kAt(i), pl = plan(k);
       if (!pl.inRange) break;
-      if (pl.type === 'rest') continue;
+      // Activity on any day ends the run, a rest day included: a walk on Sunday means the skips
+      // before it are behind you. Only an idle rest day is passed over, since nothing was due.
       if (dayActive(k)) break;
+      if (pl.type === 'rest') continue;
       run++;
     }
     return { run, since };

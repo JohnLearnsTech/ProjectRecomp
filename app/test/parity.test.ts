@@ -285,7 +285,8 @@ test('habits, consistency and weight stats match r19 on random histories', () =>
       // r19 ignored walk habits when deciding a day was active; the app counts them on purpose
       // (see walkLogged), so parity is checked on the same history without the walk-type habits.
       const Dnw = DY.makeDays({ entries, engine, MAXDAY, habits: habitsDef.filter((h) => !DY.tracksSteps(h)), bands: null });
-      assert.deepEqual(Dnw.missStats(), clone(ctx.missStats()), 'miss ' + MAXDAY);
+      // r19 let activity on a rest day slip past the run; the app ends the run there (tested below), so only 'since' is compared.
+      assert.equal(Dnw.missStats().since, ctx.missStats().since, 'miss ' + MAXDAY);
       for (let i = -3; i < 88; i++) {
         const k = new Date(Date.UTC(2026, 8, 1 + i)).toISOString().slice(0, 10);
         assert.equal(D.dayState(k), ctx.dayState(k), 'dayState ' + k);
@@ -437,4 +438,19 @@ test('a logged walk habit counts as an active day for the missed-session nudge',
   assert.equal(D({ '2026-10-20': { habits: { walk: 5 } } }).dayActive('2026-10-20'), false);
   assert.equal(D({ '2026-10-20': { habits: { r: 30 } } }).dayActive('2026-10-20'), false);
   assert.equal(D({ '2026-10-20': { habits: { walk: 15 } } }).missStats().since, 0);
+});
+
+test('activity on a rest day ends the run of skipped sessions', () => {
+  const g = goal({ type: 'lose', start: '2026-09-01', due: '2026-11-23', trainStart: null, startKg: 82, targetKg: 76 });
+  const engine = P.makeEngine(g, { equip: 'gym', days: 3 }, null, 82);
+  const walk: DY.HabitDef = { id: 'walk', name: 'Walk', type: 'build', unit: 'min', goal: 20, step: 5 };
+  const ks = Array.from({ length: 21 }, (_, i) => new Date(Date.UTC(2026, 9, 1 + i)).toISOString().slice(0, 10));
+  const MAXDAY = ks[20], rest = ks.slice(0, 20).reverse().find((k) => engine.plan(k).type === 'rest')!;
+  const D = (e: DY.Entries) => DY.makeDays({ entries: e, engine, MAXDAY, habits: [walk], bands: null });
+  const idle = D({}).missStats();
+  assert.ok(idle.run >= 2);
+  // A walk on the most recent rest day: nothing due after it was skipped before the walk.
+  const after = ks.filter((k) => k > rest && k < MAXDAY && engine.plan(k).type !== 'rest').length;
+  assert.equal(D({ [rest]: { habits: { walk: 30 } } }).missStats().run, after);
+  assert.equal(D({ [rest]: { steps: 4635 } }).missStats().run, after);
 });
