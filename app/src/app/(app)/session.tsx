@@ -13,6 +13,7 @@ import {
   stepFor, volumeOf, woSuggest, ytHref, type Set_,
 } from '../../domain/training';
 import { useTraining } from '../../lib/useTraining';
+import { useRecomp } from '../../lib/recomp';
 import { loadRestLen, loadWo, saveRestLen, saveWo, woElapsed, type Wo } from '../../lib/workout';
 import { font, useTheme } from '../../lib/theme';
 import { Icon } from '../../components/Icon';
@@ -40,6 +41,8 @@ export default function Session() {
   const [cueOpen, setCueOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [quit, setQuit] = useState(false);
+  const { touch } = useRecomp();
   const setWo = (w: Wo) => { setWoState(w); saveWo(w); };
 
   // openWorkout(): resume today's session, or start one at the first unfinished exercise.
@@ -133,6 +136,23 @@ export default function Session() {
     try { await T.markTrained(); if (wo) setWo({ ...wo, done: true }); rest.end = 0; router.back(); }
     catch (e) { setToast((e as Error).message); setBusy(false); }
   };
+
+  // Cancel: for a workout started by mistake. The session is dropped (no time, no "trained"), and the
+  // sets logged in it are deleted or kept, the person's choice. Nothing else is touched.
+  const has = (x?: Set_) => !!x && (x.r != null || x.w != null || x.b != null);
+  const logged = L.reduce((t, X) => t + (today[X.name] ?? []).filter(has).length, 0);
+  const cancelWo = async (wipe: boolean) => {
+    setBusy(true);
+    try {
+      if (wipe) for (const X of L) { const arr = today[X.name] ?? []; for (let j = arr.length - 1; j >= 0; j--) if (has(arr[j])) await T.writeSetFull(X.name, X.sch, j, {}); }
+      rest.end = 0; saveWo(null); touch();
+      if (router.canGoBack()) router.back(); else router.replace('/train');
+    } catch (e) { setToast((e as Error).message); setQuit(false); setBusy(false); }
+  };
+
+  // Full-screen panels (Paused, Cancel): on the landscape the sheet colour follows the sky, light by day and
+  // dark by night, so the text, which follows it too, always reads. Elsewhere the paper colour.
+  const cover = (c.look === 'landscape' ? c.sheet : c.paper).slice(0, 7) + 'F2';
 
   if (!wo || !loaded) return <View style={{ flex: 1, backgroundColor: c.paper }} />;
   const name = engine.NAMES[P.session!] || 'Session';
@@ -252,6 +272,11 @@ export default function Session() {
             </View>
           </>
         )}
+        {!wo.done && (
+          <Pressable onPress={() => setQuit(true)} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 10, marginTop: 6 }}>
+            <Text style={[s.label, { color: c.ink2, textDecorationLine: 'underline' }]}>Cancel workout</Text>
+          </Pressable>
+        )}
       </ScrollView>
 
       {!summary && R && (
@@ -264,7 +289,7 @@ export default function Session() {
       )}
       {wo.pausedAt != null && (
         // Paused: the clock and any rest countdown are held until Resume.
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.look === 'landscape' ? '#03060FE6' : c.paper + 'F2', alignItems: 'center', justifyContent: 'center', padding: 28, gap: 10 }}
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: cover, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 10 }}
           accessibilityViewIsModal>
           <Text style={{ fontFamily: font.displayItalic, fontSize: 40, color: c.ink }} accessibilityRole="header">Paused</Text>
           <Text style={{ fontFamily: font.num, fontSize: 56, color: c.ink, fontVariant: ['tabular-nums'] }}>{fmtDur(woElapsed(wo))}</Text>
@@ -279,6 +304,35 @@ export default function Session() {
           </Pressable>
           <Pressable onPress={() => router.back()} accessibilityRole="button" hitSlop={8} style={{ marginTop: 6 }}>
             <Text style={[s.label, { color: c.ink2 }]}>Leave it paused and go back</Text>
+          </Pressable>
+          <Pressable onPress={() => setQuit(true)} accessibilityRole="button" hitSlop={8} style={{ marginTop: 4 }}>
+            <Text style={[s.label, { color: c.danger }]}>Cancel workout</Text>
+          </Pressable>
+        </View>
+      )}
+      {quit && (
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: cover, alignItems: 'center', justifyContent: 'center', padding: 28, gap: 10 }}
+          accessibilityViewIsModal>
+          <Text style={{ fontFamily: font.displayItalic, fontSize: 36, color: c.ink, textAlign: 'center' }} accessibilityRole="header">Cancel this workout?</Text>
+          <Text style={[s.body2, { textAlign: 'center', marginBottom: 12 }]}>
+            {logged ? `You've logged ${logged} set${logged > 1 ? 's' : ''} in it. Delete them, or keep them in your log?` : 'Nothing has been logged in it, so nothing is lost. It won’t count as trained.'}
+          </Text>
+          {logged ? (
+            <>
+              <Pressable style={[s.primary, { alignSelf: 'stretch', backgroundColor: c.danger }, busy && { opacity: 0.5 }]} disabled={busy} onPress={() => cancelWo(true)} accessibilityRole="button">
+                <Text style={[s.primaryText, { color: '#FFFFFF' }]}>Cancel and delete {logged} set{logged > 1 ? 's' : ''}</Text>
+              </Pressable>
+              <Pressable style={[s.outline, { alignSelf: 'stretch' }, busy && { opacity: 0.5 }]} disabled={busy} onPress={() => cancelWo(false)} accessibilityRole="button">
+                <Text style={s.outlineText}>Cancel, keep the sets</Text>
+              </Pressable>
+            </>
+          ) : (
+            <Pressable style={[s.primary, { alignSelf: 'stretch', backgroundColor: c.danger }, busy && { opacity: 0.5 }]} disabled={busy} onPress={() => cancelWo(false)} accessibilityRole="button">
+              <Text style={[s.primaryText, { color: '#FFFFFF' }]}>Cancel workout</Text>
+            </Pressable>
+          )}
+          <Pressable onPress={() => setQuit(false)} accessibilityRole="button" hitSlop={8} style={{ marginTop: 6 }} disabled={busy}>
+            <Text style={[s.label, { color: c.ink2 }]}>Keep going</Text>
           </Pressable>
         </View>
       )}
