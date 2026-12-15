@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
+import { Pressable } from './Press';
 import { claudeChat, CONNECTOR_URL, copyConnectorUrl, setClaudeChat } from '../lib/connector';
 import { font, useTheme } from '../lib/theme';
 

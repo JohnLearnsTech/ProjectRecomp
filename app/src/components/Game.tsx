@@ -2,7 +2,8 @@ import type React from 'react';
 // What the game shows: your level and today's floor on Today, a short celebration when a day is
 // won or a level or badge is earned, and the badges on Progress. Points appear only when earned.
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, ScrollView, Text, Vibration, View } from 'react-native';
+import { Animated, Modal, ScrollView, Text, Vibration, View } from 'react-native';
+import { Pressable } from './Press';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 import { d, shortDate } from '../domain/dates';
 import { DAY_CAP, floorFor, LEVELS, RANKS } from '../domain/game';

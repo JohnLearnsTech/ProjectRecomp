@@ -1,7 +1,8 @@
 // Small building blocks that mirror r19's CSS classes, so screens read the same as the web app:
 // .subtabs, .pchip, .itip, details.mob, .stats/.stat, .bar, button.mini, button.save, .cue.
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ScrollView, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable } from './Press';
 import { Icon } from './Icon';
 import { font, useTheme, type Category } from '../lib/theme';
 

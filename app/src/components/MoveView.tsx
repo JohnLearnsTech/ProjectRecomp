@@ -7,7 +7,8 @@
 // or the app is in the background. Thumbnails are worked out once per move and colour scheme,
 // and wait until a screen has finished opening before they're drawn.
 import { memo, useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, AppState, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, AppState, Text, View } from 'react-native';
+import { Pressable } from './Press';
 import { useIsFocused } from 'expo-router';
 import R, { runOnJS, useAnimatedProps, useDerivedValue, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, G, Line, Path, Rect } from 'react-native-svg';

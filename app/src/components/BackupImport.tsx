@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { Pressable } from './Press';
 import { useRouter } from 'expo-router';
 import { pickBackup, restore, type Picked } from '../lib/backup';
 import { useRecomp } from '../lib/recomp';

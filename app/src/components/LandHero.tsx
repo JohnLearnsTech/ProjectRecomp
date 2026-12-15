@@ -1,7 +1,8 @@
 // Today's opening lines in the Landscape look: whether the day is won (or what wins it), three
 // numbers, and today's routines hour by hour, each ticked with one tap. Written straight onto the sky, in the
 // clear top-left the scene keeps free of stars.
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from './Press';
 import { floorFor } from '../domain/game';
 import { proteinFloor } from '../domain/plan';
 import { useDays } from '../lib/days';

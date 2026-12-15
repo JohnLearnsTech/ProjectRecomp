@@ -1,6 +1,7 @@
 // Me > Plan and Me > Targets (r19 renderPlanView, renderPhases and renderPlanAI).
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
+import { Pressable } from '../Press';
 import { aiMessage, cueFor, PLAN_CHIPS, planDiff, planWeekdays, type Proposal } from '../../domain/ai';
 import { addDays, d, diffDays, key, shortDate } from '../../domain/dates';
 import { defaultPlanFor, kcalFloor, normPlan } from '../../domain/plan';

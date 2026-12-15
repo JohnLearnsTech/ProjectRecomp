@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
-import { NativeScrollEvent, NativeSyntheticEvent, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { NativeScrollEvent, NativeSyntheticEvent, Platform, ScrollView, Text, View } from 'react-native';
+import { Pressable } from './Press';
 import { font, useTheme } from '../lib/theme';
 
 const ITEM = 44; // r19 .wheel .wn height; three rows show (132 px), the middle one is picked

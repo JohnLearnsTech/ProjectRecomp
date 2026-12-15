@@ -1,7 +1,8 @@
 // Today: a short form of the weekly review. The last grade, headline and first commitment, and
 // this week's live numbers so far. Tap opens the full review on Progress.
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from './Press';
 import { reviewDue } from '../domain/ai';
 import { d, shortDate } from '../domain/dates';
 import { proteinFloor } from '../domain/plan';

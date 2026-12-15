@@ -6,7 +6,8 @@
 // - lifts this week, so a skipped session is visible where they look every day.
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Modal, Platform, Text, TextInput, View } from 'react-native';
+import { Pressable } from './Press';
 import { addKey, mondayOf } from '../domain/dates';
 import * as db from '../lib/db';
 import { useDays } from '../lib/days';

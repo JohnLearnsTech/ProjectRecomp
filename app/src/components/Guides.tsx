@@ -1,5 +1,6 @@
 // r19's guide panels (tp-eat on Food, tp-train on Train, tp-rules on Progress), text verbatim.
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
+import { Pressable } from './Press';
 import mobPost from '../domain/data/mobPost.json';
 import mobPre from '../domain/data/mobPre.json';
 import { useRecomp } from '../lib/recomp';

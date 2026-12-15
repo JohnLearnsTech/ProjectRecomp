@@ -1,6 +1,7 @@
 // Me > Goal (r19 renderGoal, the gSave / msAdd / gNext handlers).
 import { useEffect, useState } from 'react';
-import { Pressable, Switch, Text, TextInput, View } from 'react-native';
+import { Switch, Text, TextInput, View } from 'react-native';
+import { Pressable } from '../Press';
 import { addDays, d, diffDays, key, shortDate, todayKey, trimNum } from '../../domain/dates';
 import * as db from '../../lib/db';
 import { useDays } from '../../lib/days';

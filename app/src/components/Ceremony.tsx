@@ -2,7 +2,8 @@
 // won, a star is born out of the dark; on a streak milestone the constellation of those days draws
 // itself, point by point; when the goal is reached, the moon comes up full. Each happens once.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Modal, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable } from './Press';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { useDays } from '../lib/days';
 import { useGame } from '../lib/game';

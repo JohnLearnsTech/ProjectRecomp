@@ -2,7 +2,8 @@
 // Each routine shows its times for the day as ticks; one with steps opens into a checklist.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Modal, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable } from '../../../components/Press';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Habits } from '../../../components/Habits';
 import { RoutineSheet } from '../../../components/RoutineSheet';

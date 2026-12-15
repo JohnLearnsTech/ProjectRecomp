@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { SceneHost } from '../../components/SceneHost';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable } from '../../components/Press';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { todayKey } from '../../domain/dates';
 import {

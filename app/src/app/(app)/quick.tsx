@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
+import { Pressable } from '../../components/Press';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { d, shortDate, WEEKDAY_NAMES } from '../../domain/dates';
 import { waistWeekday } from '../../domain/plan';

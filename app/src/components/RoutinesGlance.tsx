@@ -1,7 +1,8 @@
 // Today's short view of Routines: habits met, routines done, what is next or overdue, and a
 // running habit timer. Tap opens the Routines tab.
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from './Press';
 import { habitMet } from '../domain/days';
 import { clock12 } from '../domain/routines';
 import { useDays } from '../lib/days';

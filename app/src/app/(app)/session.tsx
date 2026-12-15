@@ -4,7 +4,8 @@ import { ExerciseGuide } from '../../components/ExerciseGuide';
 import { MovePlayer, MoveThumb } from '../../components/MoveView';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Linking, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
+import { Linking, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
+import { Pressable } from '../../components/Press';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { d, shortDate, trimNum } from '../../domain/dates';
 import {

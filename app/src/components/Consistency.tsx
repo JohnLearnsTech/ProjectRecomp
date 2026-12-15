@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from './Press';
 import { addDays, d, key, shortDate } from '../domain/dates';
 import { useDays } from '../lib/days';
 import { useRecomp } from '../lib/recomp';

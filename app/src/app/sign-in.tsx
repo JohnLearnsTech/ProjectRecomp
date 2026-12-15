@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Text, TextInput, View } from 'react-native';
+import { Pressable } from '../components/Press';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { sendSignInEmail, verifyCode } from '../lib/auth';
 import { useTheme } from '../lib/theme';

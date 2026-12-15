@@ -3,7 +3,8 @@
 // walk from then on.
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { Modal, Text, TextInput, View } from 'react-native';
+import { Pressable } from './Press';
 import { calStart, calSteps, calStop, hasStepSensor, setStepFactor, stepFactor, walkPermissions, walkState, walkSupported } from '../lib/walk';
 import { font, useTheme } from '../lib/theme';
 import { Cue, Mini, PanelHead } from './ui';

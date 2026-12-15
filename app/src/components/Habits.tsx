@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Modal, Pressable, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Modal, ScrollView, Text, TextInput, Vibration, View } from 'react-native';
+import { Pressable } from './Press';
 import { useKeepAwake } from 'expo-keep-awake';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { addDays, d, key, shortDate, trimNum } from '../domain/dates';

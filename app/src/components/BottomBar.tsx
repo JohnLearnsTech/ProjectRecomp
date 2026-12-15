@@ -1,6 +1,7 @@
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from './Press';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font, useTheme, type Category } from '../lib/theme';
 import { useDays } from '../lib/days';

@@ -1,7 +1,8 @@
 // Me > About you (r19 renderAbout + renderHistory) and Me > Notes (renderNotes).
 import type React from 'react';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
+import { Pressable } from '../Press';
 import { d, diffDays, shortDate, trimNum } from '../../domain/dates';
 import { kcalFloor, proteinFloor } from '../../domain/plan';
 import * as db from '../../lib/db';

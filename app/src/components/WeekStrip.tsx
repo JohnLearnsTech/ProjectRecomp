@@ -1,5 +1,6 @@
 import { useMemo, useRef } from 'react';
-import { PanResponder, Pressable, Text, View } from 'react-native';
+import { PanResponder, Text, View } from 'react-native';
+import { Pressable } from './Press';
 import { addKey, d, dayLetter, mondayOf } from '../domain/dates';
 import { useDays } from '../lib/days';
 import { useRecomp } from '../lib/recomp';

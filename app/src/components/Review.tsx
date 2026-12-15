@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from './Press';
 import { aiMessage, reviewDue, type ReviewOut } from '../domain/ai';
 import { d, shortDate } from '../domain/dates';
 import { applyReviewChange, hasKey, runReview } from '../lib/ai';

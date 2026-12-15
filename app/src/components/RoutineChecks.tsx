@@ -3,7 +3,8 @@
 // strikes through the name, and the row fades back into the sky before the list closes up.
 // Tapping it again while it fades takes the tick back.
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Text, View } from 'react-native';
+import { Pressable } from './Press';
 import { clock12 } from '../domain/routines';
 import { useRecomp } from '../lib/recomp';
 import { routinesChanged, setRoutineLog, useRoutines } from '../lib/routines';

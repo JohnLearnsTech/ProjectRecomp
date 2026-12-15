@@ -1,4 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from './Press';
 import { addKey, d, fmt } from '../domain/dates';
 import { useRecomp } from '../lib/recomp';
 import { font, useTheme } from '../lib/theme';

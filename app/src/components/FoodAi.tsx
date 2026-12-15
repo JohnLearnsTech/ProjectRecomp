@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable } from './Press';
 import { aiMessage, type Per100 } from '../domain/ai';
 import { trimNum } from '../domain/dates';
 import { addMealRows } from '../lib/foodlog';

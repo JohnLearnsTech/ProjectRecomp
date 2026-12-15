@@ -1,7 +1,8 @@
 // Add or edit a routine: its type, name, steps (typed like food: commas or new lines), times,
 // how often, and for medicines the dose and an optional end date.
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable } from './Press';
 import { clock12, DOSE_PRESETS, DOW, KINDS, parseTime, splitSteps, TEMPLATES, type Freq, type Routine, type RoutineKind } from '../domain/routines';
 import { localKey } from '../domain/dates';
 import { addRoutine, archiveRoutine, routinesChanged, syncRoutineReminders, updateRoutine } from '../lib/routines';

@@ -3,7 +3,8 @@
 //  - HabitResize: a build habit missed five days running gets an offer to shrink its goal, and
 //    one that has been shrunk and is being met gets an offer to step back up.
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from './Press';
 import { addDays, d, key } from '../domain/dates';
 import { habitMet, type HabitDef } from '../domain/days';
 import { kcalFloor } from '../domain/plan';

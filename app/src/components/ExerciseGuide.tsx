@@ -1,7 +1,8 @@
 // How an exercise looks and what it works: two photos that alternate (start and end of the
 // movement) and a front-and-back body diagram with the working muscles filled in.
 import { useEffect, useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
+import { Pressable } from './Press';
 import Body, { type ExtendedBodyPart, type Slug } from 'react-native-body-highlighter';
 import { exInfo, muscleWords, REGION } from '../domain/exinfo';
 import { font, mix, useTheme } from '../lib/theme';

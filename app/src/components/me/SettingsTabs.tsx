@@ -2,7 +2,8 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, Text, TextInput, View } from 'react-native';
+import { Platform, Text, TextInput, View } from 'react-native';
+import { Pressable } from '../Press';
 import { aiMessage } from '../../domain/ai';
 import { clearApiKey, maskKey, saveApiKey } from '../../lib/apiKey';
 import { signOut, useAuth } from '../../lib/auth';

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
+import { Pressable } from './Press';
 import { aiMessage, PLAN_CHIPS, planWeekdays, type Proposal } from '../domain/ai';
 import { d, addDays, shortDate, key } from '../domain/dates';
 import { acceptProposal, proposePlan } from '../lib/ai';
