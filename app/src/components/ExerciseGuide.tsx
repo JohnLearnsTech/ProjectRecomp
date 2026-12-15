@@ -5,7 +5,11 @@ import { Image, Text, View } from 'react-native';
 import { Pressable } from './Press';
 import Body, { type ExtendedBodyPart, type Slug } from 'react-native-body-highlighter';
 import { exInfo, muscleWords, REGION } from '../domain/exinfo';
-import { font, mix, useTheme } from '../lib/theme';
+import { font, useTheme } from '../lib/theme';
+
+/** Every part of the body diagram except the head, which keeps the library's light grey. */
+const BODY: Slug[] = ['abs', 'adductors', 'ankles', 'biceps', 'calves', 'chest', 'deltoids', 'feet', 'forearm', 'gluteal', 'hair', 'hamstring', 'hands', 'knees', 'lower-back', 'neck', 'obliques', 'quadriceps', 'tibialis', 'trapezius', 'triceps', 'upper-back'];
+const lum = (h: string) => { const n = (i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16) / 255; return 0.2126 * n(0) + 0.7152 * n(1) + 0.0722 * n(2); };
 import { hasDrawing, MovePlayer, MoveThumb } from './MoveView';
 
 /** Fetch the photos for a session ahead of time, so they are there in a gym with poor signal. */
@@ -53,15 +57,23 @@ function Frames({ frames, name }: { frames: [string, string]; name: string }) {
 export function ExerciseGuide({ name, framesOnly, noFrames }: { name: string; framesOnly?: boolean; noFrames?: boolean }) {
   const { c, s } = useTheme('train');
   const x = exInfo(name);
-  const strong = c.cat.train.fill, light = mix(c.cat.train.fill, c.surface, 0.42);
+  // Fixed, bright colours rather than the theme's accent: the working muscles must jump out from the
+  // resting ones in every look. Red-orange works, amber helps (they differ in lightness too, not only hue),
+  // on a quiet grey body. A dark card gets a darker body and slightly lighter brights.
+  const dark = lum(c.ink) > 0.5;
+  const strong = dark ? '#FF6A4D' : '#F2421B', light = dark ? '#FFC94D' : '#FFB020';
+  const rest = dark ? '#3B424C' : '#D5D9D3', seam = dark ? '#1B2029' : '#FFFFFF';
   // Primary muscles at full colour, supporting ones lighter; a region both lists name stays primary.
   const parts = new Map<string, number>();
   x.secondary.forEach((m) => { if (REGION[m]) parts.set(REGION[m], 2); });
   x.primary.forEach((m) => { if (REGION[m]) parts.set(REGION[m], 1); });
   const data: ExtendedBodyPart[] = [...parts].map(([slug, intensity]) => ({ slug: slug as Slug, intensity }));
+  // The library's own parts carry a built-in dark grey that beats its defaultFill, so every part not
+  // highlighted is given the quiet body colour here (the head keeps its own lighter grey; hair a shade deeper).
+  const shown: ExtendedBodyPart[] = [...data, ...BODY.filter((sl) => !parts.has(sl)).map((sl) => ({ slug: sl, styles: { fill: sl === 'hair' ? (dark ? '#5A626C' : '#A9AFA8') : rest } }))];
   const body = (side: 'front' | 'back') => (
     <View style={{ alignItems: 'center', gap: 2 }}>
-      <Body data={data} side={side} gender="male" scale={0.62} colors={[strong, light]} border={c.line} defaultFill={c.surface2} />
+      <Body data={shown} side={side} gender="male" scale={0.62} colors={[strong, light]} border={seam} defaultFill={rest} />
       <Text style={{ fontFamily: font.regular, fontSize: 11, color: c.muted }}>{side === 'front' ? 'Front' : 'Back'}</Text>
     </View>
   );
